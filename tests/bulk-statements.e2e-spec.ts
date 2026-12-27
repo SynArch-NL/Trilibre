@@ -22,7 +22,7 @@ import {
 import { loadSource, sqlHolders } from './source-rules.helper';
 
 // PostgreSQL takes at most 65,535 parameters per statement, so a list goes in as one array parameter
-// (AGENTS.md, "Rules"; #154). Each method that holds a statement for a list runs here against the
+// (docs/development/rules-and-checks.md; #154). Each method that holds a statement for a list runs here against the
 // database, with one input and with a thousand: the text of its statements may not depend on the number
 // of inputs. Any other method, function or constant with SQL is listed too, so a new one fails the last
 // test until it is here.

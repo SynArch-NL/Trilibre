@@ -9,7 +9,7 @@ import { iri } from './triple-terms.helper';
 
 /*
  * Every write route takes the validation lock, so concurrent writes that each conform on their own
- * and violate a shape together cannot both commit (AGENTS.md, "Rules"). The tests send such writes
+ * and violate a shape together cannot both commit (docs/development/rules-and-checks.md). The tests send such writes
  * at the same time to two instances of HD that share the database: the instances exclude each other
  * only through the lock in PostgreSQL, the writes of one instance also through its queue.
  *

@@ -15,6 +15,12 @@ const HISTORY = /^docs\/commits\//;
 /** Folders with code or documents; an installation, a build and local files are not looked through. */
 const FOLDERS = ['.github', 'docker', 'docs', 'scripts', 'sql', 'src', 'tests'];
 
+/**
+ * Some coding agents read no more than this of AGENTS.md, which every session loads in full; what is
+ * longer goes to docs/development/ (#332).
+ */
+const AGENTS_LIMIT = 32 * 1024;
+
 /** Names that are no file of this repository, or not a script of it any more, with the reason. */
 const ACCEPTED: Record<string, string> = {
   'AGENTS.md: path docs/adr/README.md':
@@ -131,6 +137,13 @@ function missingPaths(text: string, files: Set<string>): string[] {
     ...codes(text).filter((code) => !exists(plain(code)) && missing(code).length > 0),
     ...[...text.matchAll(BLOCK)].flatMap(([block]) => missing(block)),
   ].map((path) => `path ${path}`);
+}
+
+function tooLong(text: string): string[] {
+  const size = Buffer.byteLength(text.replaceAll('\r\n', '\n'));
+  return size > AGENTS_LIMIT
+    ? [`${size} bytes, above the ${AGENTS_LIMIT} that every agent reads`]
+    : [];
 }
 
 /** The text of a section: from its heading to the next one of the same or a higher level. */
@@ -411,6 +424,7 @@ export function documentProblems(changed: Record<string, string> = {}): string[]
         )
           ? missingPaths(text, files)
           : []),
+        ...(file === 'AGENTS.md' ? tooLong(text) : []),
         // Also as a list of words, `["npm", "run", "dev"]`.
         ...all(text.replaceAll('", "', ' '), /npm run (?:-\S+ )*([a-z][\w-]*(?::[\w-]+)*)/g)
           .filter((name) => !scripts.has(name))

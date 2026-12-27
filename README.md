@@ -14,10 +14,10 @@ Each topic has one home:
 | [docs/api/api-layer.md](./docs/api/api-layer.md) | The API contract: the routes and their scopes, the input and response conventions, writes, batches and transactions, validation and its reports, errors and statuses, the limits a client meets, and authentication as a client sees it. It also holds the glossary. |
 | [docs/architecture/core-api-boundaries.md](./docs/architecture/core-api-boundaries.md) | What belongs in the core API and what falls outside it, and the OneDB tables in use. |
 | [docs/architecture/incremental-validation.md](./docs/architecture/incremental-validation.md) | How incremental validation finds what a write can affect, and when it validates in full. |
-| [docs/development/](./docs/development/) | For whoever changes HD: how the code works today (`code-structure.md`), and the tests with their database (`testing.md`). |
+| [docs/development/](./docs/development/) | For whoever changes HD: the rules with what checks each of them (`rules-and-checks.md`), how the code works today (`code-structure.md`), and the tests with their database (`testing.md`). |
 | [docs/operations/](./docs/operations/) | The certificate authority and the certificates (`pki.md`), erasing a stored value, and the terms that an older HD stored outside the IRI rules. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Issues, commit notes and the code style. |
-| [AGENTS.md](./AGENTS.md) | The rules for a change, and the working agreements. |
+| [AGENTS.md](./AGENTS.md) | The rules for a change in short, and the working agreements. |
 
 Decisions are indexed in [docs/architecture/README.md](./docs/architecture/README.md); open work and open decisions are GitHub issues.
 
