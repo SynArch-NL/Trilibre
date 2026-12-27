@@ -188,7 +188,7 @@ Break the core on purpose, one line at a time (the validation lock, the state ha
 npm run check:mutations
 ```
 
-Format and lint the TypeScript and JavaScript ([CONTRIBUTING.md, "Code style"](CONTRIBUTING.md#code-style)):
+Format and lint the TypeScript and JavaScript ([CONTRIBUTING.md](CONTRIBUTING.md), "Code style"):
 
 ```bash
 npm run format

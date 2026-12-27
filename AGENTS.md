@@ -10,7 +10,7 @@ Trilibre, called HD in the documents and the code (after its earlier name, Healt
 | --- | --- |
 | what the core API does, or what falls outside it | [Core API boundaries](docs/architecture/core-api-boundaries.md) |
 | a route, a request, a response, an error, a scope or a limit | [API layer](docs/api/api-layer.md), the HTTP contract |
-| code in `src/`: the storage model, the layers, a datatype, the validation, authentication and TLS | [Code structure](docs/development/code-structure.md) |
+| code in `src/`: the storage model, the layers, a datatype, the validation, authentication and TLS; `sql/OneDB Postgres.sql`, the compiler settings or the packages | [Code structure](docs/development/code-structure.md) |
 | a test, or anything that a test reaches in the database | [Tests and the database](docs/development/testing.md) |
 | what a write validates, or the shapes that an instance keeps | [Incremental SHACL validation](docs/architecture/incremental-validation.md) |
 | the tables, or which table holds which RDF term | [ADR 0002](docs/architecture/adr-0002-one-table-per-rdf-term-kind.md) |
@@ -47,7 +47,7 @@ Each rule names what enforces it. "Review only" means that no test or check does
 | Constructor injection uses an explicit `@Inject(Token)`. A parameter is optional only with `@Optional()`, and no code asks with `as Partial<…>` whether an injected collaborator has a method of its class. | The explicit token: review only. The rest: `tests/source-rules.spec.ts`. That file lists the violations of today for each of its rules, under the issue that removes them: a new one fails, and so does a listed one that is gone. For these two it lists none. |
 | The `pg` `ssl` option is built only in `src/infrastructure/db/pg-ssl-options.ts`, and database work goes through `DatabaseService.query()` and `transaction()`. | Review only. |
 | A new environment variable goes into `src/config/env.schema.ts`, `.env.example` and the README. | `tests/documents.spec.ts`, for a variable that is in the schema; one that is read past it: review only. |
-| The API stays generic: no domain-specific or screen-oriented endpoint families. | Review only. |
+| The API stays generic: no domain-specific or screen-oriented endpoint families such as `/specification`, `/mapping` or a `/dataset` family for one kind of data (the audit `POST /validation/dataset`, which validates the whole store, is not one). | Review only. |
 | SQL lives in repositories and adapters: the repositories of `src/infrastructure` and of `src/validation/shacl` (`*.repository.ts`, and the dataset's in `core-dataset.ts`), and `DatabaseService`. | `tests/source-rules.spec.ts`, for the strings of `src/`. |
 | `src/domain` holds helpers without Nest, storage or infrastructure code, and imports no other layer. | `tests/source-rules.spec.ts`, for what it imports; storage names in its code: review only. |
 | `src/infrastructure` does not import `src/api`, and `src/auth` and `src/infrastructure/db` do not import each other. `src/config` imports only `src/domain`, and `src/common` only `src/config` and `src/domain`. | `tests/source-rules.spec.ts`. |
@@ -65,6 +65,7 @@ Each rule names what enforces it. "Review only" means that no test or check does
 These rules stand beside the table. No test or check covers them in full, so the review has to:
 
 - Every validation holds the validation lock, so a new route that validates takes it too (#165).
+- Every write path, a dry run included, refuses a change that touches the shapes (a SHACL term, or a subject that is part of the stored shapes) without `shapes:write`, under the validation lock and before it writes (`assertShapeScope` in `TripleService`).
 - A value reaches the storage mapping only through the parse of the datatype registry: the mapping checks no lexical form or range again (#140).
 - `CoreValidationService` is the only validator.
 - Nothing infers a term kind from a value: the table that holds the value decides it (ADR 0002). HD writes no annotation triples, and `urn:healthydata:onedb:meta:` stays reserved: API writes and deletions of triples with a subject or predicate in it answer `400`.
@@ -86,13 +87,13 @@ npm run check:documents
 npm test
 ```
 
+A change to nothing but documents needs only `npm run check:documents`, and `npm test` too when it changes SQL in `docs/operations/`, which two suites run.
+
 The e2e suites empty the tables of their database, so run them only against a disposable PostgreSQL. The README, ["Development"](README.md#development), has the commands for one, and the other commands of the project.
 
 ## Conventions
 
-- Keep the API generic: no domain-specific or screen-oriented endpoint families such as `/specification`, `/mapping` or a `/dataset` family for one kind of data (the audit `POST /validation/dataset`, which validates the whole store, is not one).
-- Write documentation, commit notes and OpenAPI descriptions in English.
-- Commit messages use Conventional Commits (`feat:`, `fix:`, `perf:`, `docs:`). Per `CONTRIBUTING.md`, a pull request with code includes a Markdown note `docs/commits/YYYY-MM-DD-<topic>.md` with the sections Summary, Changes included, Verification and Remarks. Update `docs/api/api-layer.md`, the one place of the API contract, when API behavior changes, the README when a setting or the setup changes, and `docs/development/` when what it describes changes.
+Commit messages use Conventional Commits (`feat:`, `fix:`, `perf:`, `docs:`). Per `CONTRIBUTING.md`, a pull request with code includes a Markdown note `docs/commits/YYYY-MM-DD-<topic>.md` with the sections Summary, Changes included, Verification and Remarks. Update `docs/api/api-layer.md`, the one place of the API contract, when API behavior changes, the README when a setting or the setup changes, and `docs/development/` when what it describes changes.
 
 ## Requests from consumers
 
