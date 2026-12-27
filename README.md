@@ -195,7 +195,7 @@ npm run format
 npm run check:lint
 ```
 
-Check the documents: links, anchors, named paths and scripts, and the lists of tables, settings and services. `npm test` checks them too:
+Check the documents: links, anchors, named paths and scripts, the lists of tables, settings and services, and the size of `AGENTS.md`. `npm test` checks them too:
 
 ```bash
 npm run check:documents
@@ -210,7 +210,7 @@ npm run seed
 Continuous integration:
 
 - GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`.
-- A pull request against `main` that only changes documentation (`docs/**` and Markdown files in the root) skips the tests and the TLS smoke test: the job `changes` classifies the changed files, renames under both names. For such a pull request that job checks the documents itself (`npm run check:documents`: links, anchors, named paths and scripts, and the lists of tables, settings and services), which the tests do otherwise. When the job fails, the tests run anyway, as a skipped required check counts as passed.
+- A pull request against `main` that only changes documentation (`docs/**` and Markdown files in the root) skips the tests and the TLS smoke test: the job `changes` classifies the changed files, renames under both names. For such a pull request that job checks the documents itself (`npm run check:documents`: links, anchors, named paths and scripts, the lists of tables, settings and services, and the size of `AGENTS.md`), which the tests do otherwise. When the job fails, the tests run anyway, as a skipped required check counts as passed.
 - It runs on the repository's configured runner: the Actions variable `CI_RUNS_ON` (one runner label), by default the self-hosted runner with the labels `self-hosted`, `Linux` and `X64`. A pull request from a fork goes to a GitHub-hosted runner, unless it changes the workflow, so this is no security boundary. On the self-hosted runner a job cannot install a system package, as it has no `sudo`.
 - On Node 22 it runs `npm ci`, `npm run typecheck`, `npm run build`, `npm run check:build`, the full Vitest suite (`npm test`), `npm run check:format` (the form of the formatter, Biome), `npm run check:lint` (Biome's lint rules) and `npm audit`, which fails on an advisory of high or critical severity in the production dependencies.
 - The e2e suites run against a disposable `postgres:16-alpine` service container; `DB_*` is set in the workflow, as there is no `.env` in CI, with `DB_SSL_MODE=disable` because the container has no CA. The container gets a free host port of Docker's choice on `127.0.0.1` only (`DB_PORT` on the test step), because the runner shares the host with other Docker stacks and the container's password is a fixed test value. The suites log in as a superuser for the bootstrap, and run HD's own statements as `onedb_api`, the role HD has in a stack.

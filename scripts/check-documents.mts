@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
 // What the documents say about the files of this repository: links and anchors resolve, the paths and npm
-// scripts they name exist, and their lists of tables, settings and services are right (#154). The test
-// suite checks this (tests/documents.spec.ts). CI also runs this file with Node alone for a pull request
-// that changes only documentation, which skips the tests; so it imports nothing but Node's own modules
-// and has only types that Node can strip.
+// scripts they name exist, their lists of tables, settings and services are right (#154), and AGENTS.md
+// is not too long (#332). The test suite checks this (tests/documents.spec.ts). CI also runs this file
+// with Node alone for a pull request that changes only documentation, which skips the tests; so it
+// imports nothing but Node's own modules and has only types that Node can strip.
 
 /** Reads a file by its path from the root of the repository; undefined when there is none. */
 type Read = (path: string) => string | undefined;

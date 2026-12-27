@@ -266,10 +266,10 @@ describe('The documents', () => {
   });
 
   it('AGENTS.md has at most the 32 KiB that every agent reads', () => {
-    const text = readFileSync('AGENTS.md', 'utf8').replaceAll('\r\n', '\n');
+    // The path that the check accepts in this file, and a character of two bytes: the limit counts
+    // bytes, not characters.
     const filled = (size: number) => ({
-      // A character of two bytes: the limit counts bytes, not characters.
-      'AGENTS.md': `${text}é${'x'.repeat(size - Buffer.byteLength(text) - 2)}`,
+      'AGENTS.md': '`docs/adr/README.md` é'.padEnd(size - 1, 'x'),
     });
     expect(problemsWith(filled(32_768))).toEqual([]);
     expect(problemsWith(filled(32_769))).toEqual([

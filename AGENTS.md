@@ -21,7 +21,7 @@ Trilibre, called HD in the documents and the code (after its earlier name, Healt
 
 ## Rules
 
-The rules in short. [Rules and checks](docs/development/rules-and-checks.md) has each of them in full, with the test or check that enforces it, or "review only". The full text is as binding as this one. **A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.**
+The rules in short. [Rules and checks](docs/development/rules-and-checks.md) has each of them in full, with the test or check that enforces it, or "review only". The full text is as binding as this one, and holds where they differ; a change of a rule changes both. **A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.**
 
 Storage and SQL:
 
@@ -36,7 +36,7 @@ Storage and SQL:
 
 Validation:
 
-- A mutating path takes the validation lock before it writes and before the reads its validation and scope check rely on. Every validation holds that lock, so a new route that validates takes it too (#165).
+- A mutating path takes the validation lock (`CoreValidationService.underValidationLock`) before it writes and before the reads its validation and scope check rely on. Every validation holds that lock, so a new route that validates takes it too (#165).
 - Every write path, a dry run included, refuses a change that touches the shapes (a SHACL term, or a subject that is part of the stored shapes) without `shapes:write`, under the validation lock and before it writes (`assertShapeScope` in `TripleService`).
 - Incremental and full validation give the same errors.
 - `CoreValidationService` is the only validator.
@@ -47,7 +47,7 @@ The API:
 - A route is `@Public()` or names its scopes with `@RequireScopes(...)`, and the pre-parsing hook's `PUBLIC_ROUTES` matches the `@Public()` routes.
 - A whole `@Body()` or `@Query()` parameter is a DTO class. In a request DTO each nested field is required or optional, each array has a maximum length, and each id, also one in a path, has its check. A new input form, DTO field or route with a body is counted in the limits of the request body.
 - Request mappers keep their own checks beside the `ValidationPipe`.
-- Every operation of the OpenAPI document has a schema for its success response, and lists the error statuses HD answers with its error payload.
+- Every operation of the OpenAPI document has a schema for its success response, and lists the error statuses HD answers with its error payload (not 408, 431 or a 500).
 - A deprecated setting or header is removed in a pull request of its own, once the consumers have confirmed (authentication plan, ["Coordination with consumers"](docs/architecture/authentication-implementation-plan.md#coordination-with-consumers), rule 4).
 
 The code and its settings:
@@ -60,7 +60,7 @@ The code and its settings:
 - A new production dependency has a licence compatible with `AGPL-3.0-only` (ADR 0007).
 - Do not run HD or its tests through tsx or another tool based on esbuild: it skips the validation of the DTOs without an error.
 
-A test or CI fails on these:
+A test or CI fails on these, on some only in part:
 
 - Incremental validation keeps the shapes of a write only when the write conforms and has committed; an audit and a dry run, which write nothing, keep the stored shapes at once.
 - The validation worker reads of `shacl-engine` and its RDF/JS packages only what `src/validation/shacl/worker/engine.ts` types. The validation process loads only its program, the files of `src/` it shares with HD and the packages of the engine: it imports Nest, `pg` and the database code only as types.
@@ -71,7 +71,7 @@ A test or CI fails on these:
 - `package.json` declares the packages that `src/` imports under `dependencies`. HD runs on the Node version of its `engines`, and its production dependencies have no advisory of high or critical severity.
 - A spec file takes its test certificates from `tests/test-certificates.helper.ts` and starts HD's application on the test database through `tests/test-app.helper.ts`.
 - In the documents, links and anchors resolve, the paths and npm scripts they name exist, and their lists are complete and name nothing that is gone. This file has at most 32 KiB.
-- The TypeScript and JavaScript are in the form of the formatter, Biome, with lines of at most 100 characters, and have no unused imports, variables, private class members or function parameters.
+- The TypeScript and JavaScript are in the form of the formatter, Biome, with lines of at most 100 characters in `src/`, and have no unused imports, variables, private class members or function parameters.
 
 ## Code Review Rules
 
@@ -112,10 +112,10 @@ An application that uses HD asks for a change, a fix or an answer about the cont
 
 ## Review before a pull request is ready
 
-- A pull request with code gets the review of "Pull requests and review", step 2, before it is marked ready or put forward for merging, also when it is small and also when a background agent built it. Nothing is changed for a finding before the second reviewer has tried to refute it.
+- A pull request with code gets the review of "Pull requests and review", step 2, from every angle named there, before it is marked ready or put forward for merging, also when it is small and also when a background agent built it. Nothing is changed for a finding before the second reviewer has tried to refute it.
 - The commit note names the review and its outcome (Verification or Remarks), and links the issue of a finding that stays and is still work later.
 - A finding outside the diff, a defect already on `main` that the change neither introduces nor makes reachable, is still work later only when it is P2 or higher: a failure that a client or an operator can realistically meet, a wrong or misleading contract or document, or a security weakness with a plausible path. Then it becomes an issue as above; an issue does not accept a P0 or P1, which still blocks auto-merge until the user accepts it, and secrets and personal data are removed, never accepted. A P3, a minor edge case that needs an input or a setup no client or operator will meet, is named in the review text as seen and left, and gets no issue.
-- This repository is public. A security weakness with a plausible path that is already on `main` goes to the owner privately first; for a coding agent, in the conversation. Until the owner has chosen a private security advisory, a fix or an issue, it stays out of every public text: issues, the review with its inline comments and replies, commit messages, the note in `docs/commits/`, and the pull request's description and comments; a pull request whose diff shows it stays a draft. A weakness that the pull request itself brings is not on `main` yet, so a reviewer may report it on that pull request, which stays a draft until it is fixed. In doubt whether it is on `main`, it goes to the owner first. For a weakness on `main`, this bullet takes precedence over the bullets above, steps 3 and 4 of "Pull requests and review" and the issue that "Work and decisions" asks for. A reviewer that can post only on the pull request writes there no more than that it has a security finding for the owner.
+- This repository is public. A security weakness with a plausible path, in the diff or outside it, goes to the owner privately first; for a coding agent, in the conversation. Until the owner has chosen a private security advisory, a fix or an issue, it stays out of every public text: issues, the review with its inline comments and replies, commit messages, the note in `docs/commits/`, and the pull request's description and comments; a pull request whose diff contains it stays a draft. For this case, this bullet takes precedence over the bullets above, steps 3 and 4 of "Pull requests and review" and the issue that "Work and decisions" asks for. A reviewer that can post only on the pull request writes there no more than that it has a security finding for the owner. One exception: a weakness that the pull request itself brings may be reported on that pull request, which stays a draft until it is fixed, if the report reveals none that exists elsewhere, such as on `main` or in a dependency. In doubt, and for a committed secret or personal data, the owner comes first.
 - A documentation change that makes design decisions (security choices, configuration or API contracts) gets one lighter review of the same kind. A correction, as "Work and decisions" defines it, needs none.
 
 ## Parallel pull requests

@@ -1,8 +1,8 @@
 # Rules and checks
 
-The rules for a change, each with the test or check that enforces it. "Review only" means that no test or check does, so the review of a pull request has to; an issue number marks a known gap. How the code works is in [Code structure](code-structure.md), and the tests are in [Tests and the database](testing.md).
+The rules for a change, each with the test or check that enforces it. "Review only" means that no test or check does, so the review of a pull request has to. How the code works is in [Code structure](code-structure.md), and the tests are in [Tests and the database](testing.md).
 
-[AGENTS.md](../../AGENTS.md) has them in short; this is the full text, and **it is as binding**. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
+[AGENTS.md](../../AGENTS.md) has them in short, so a change of a rule changes both. This is the full text: **it is as binding**, and holds where they differ. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
 
 ## What may be built, and what the review checks
 
@@ -43,8 +43,8 @@ No test or check covers these in full:
 | Every write path, a dry run included, refuses a change that touches the shapes (a SHACL term, or a subject that is part of the stored shapes) without `shapes:write`, under the validation lock and before it writes (`assertShapeScope` in `TripleService`). | `tests/auth/shape-scope.spec.ts`, for the write routes of today. A new one: review only. |
 | A value reaches the storage mapping only through the parse of the datatype registry: the mapping checks no lexical form or range again (#140). | Review only. That each lexical form and limit is declared once: `tests/source-rules.spec.ts`. |
 | `CoreValidationService` is the only validator. | Review only. |
-| Nothing infers a term kind from a value: the table that holds the value decides it (ADR 0002). HD writes no annotation triples, and `urn:healthydata:onedb:meta:` stays reserved: API writes and deletions of triples with a subject or predicate in it answer `400`. | The reserved namespace: `tests/triples-api.e2e-spec.ts` and `tests/onedb-triples/triple.service.spec.ts`. The rest: review only. |
-| Request mappers keep their own checks beside the `ValidationPipe`. | `tests/triples.request-mapper.spec.ts`, for the checks of today. A new one: review only. |
+| Nothing infers a term kind from a value: the table that holds the value decides it (ADR 0002). HD writes no annotation triples, and `urn:healthydata:onedb:meta:` stays reserved: API writes and deletions of triples with a subject or predicate in it answer `400`. | The reserved namespace: `tests/auth.e2e-spec.ts`, for the write routes and a deletion, `tests/triples-api.e2e-spec.ts` and `tests/onedb-triples/triple.service.spec.ts`. The rest: review only. |
+| Request mappers keep their own checks beside the `ValidationPipe`. | `tests/triples.request-mapper.spec.ts` and `tests/validation.request-mapper.spec.ts`, for the checks of today. A new one: review only. |
 | HD and its tests do not run through tsx or another tool based on esbuild: it skips the validation of the DTOs without an error. | `tests/dto-validation-metadata.spec.ts`, for the runner of the tests and of `npm run dev`. A run by hand: review only. |
 | A deprecated setting or header is removed in a pull request of its own, once the consumers have confirmed (authentication plan, ["Coordination with consumers"](../architecture/authentication-implementation-plan.md#coordination-with-consumers), rule 4). | Review only. |
 | The e2e suites run only against a disposable PostgreSQL: they empty the tables of their database. A suite that opens a connection of its own for destructive statements checks it with `assertDisposableTestConnection`. | The guard in `tests/onedb-test-db.ts`, which refuses a database that is not named as disposable. That a suite with its own connection uses it: review only. |
