@@ -14,8 +14,10 @@ Each topic has one home:
 | [docs/api/api-layer.md](./docs/api/api-layer.md) | The API contract: the routes and their scopes, the input and response conventions, writes, batches and transactions, validation and its reports, errors and statuses, the limits a client meets, and authentication as a client sees it. It also holds the glossary. |
 | [docs/architecture/core-api-boundaries.md](./docs/architecture/core-api-boundaries.md) | What belongs in the core API and what falls outside it, and the OneDB tables in use. |
 | [docs/architecture/incremental-validation.md](./docs/architecture/incremental-validation.md) | How incremental validation finds what a write can affect, and when it validates in full. |
+| [docs/development/](./docs/development/) | For whoever changes HD: how the code works today (`code-structure.md`), and the tests with their database (`testing.md`). |
 | [docs/operations/](./docs/operations/) | The certificate authority and the certificates (`pki.md`), erasing a stored value, and the terms that an older HD stored outside the IRI rules. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Issues, commit notes and the code style. |
+| [AGENTS.md](./AGENTS.md) | The rules for a change, and the working agreements. |
 
 Decisions are indexed in [docs/architecture/README.md](./docs/architecture/README.md); open work and open decisions are GitHub issues.
 
@@ -150,7 +152,7 @@ npm run check:build
 npm start
 ```
 
-Typecheck:
+Typecheck `src`, `scripts` and `tests`:
 
 ```bash
 npm run typecheck
@@ -170,7 +172,34 @@ What the tests need:
 - A PostgreSQL whose contents may be lost, and a superuser on it. The e2e suites create their database, apply the schema file, empty the OneDB tables, create the roles `onedb_owner` and `onedb_api` and hand the database to `onedb_owner`. That is also why they do not run inside the Docker stack, whose HD connects as `onedb_api`. Without `DB_*` they connect to `onedb_schema_test_codex` on `127.0.0.1:5432` as `postgres`/`postgres`, and create that database if it is missing.
 - The `openssl` command: four spec files create test certificates with it.
 
-The tests do not load `.env`, which holds the settings of `npm run dev`; set `DB_*` in the shell. The test database guard refuses every database but `onedb_schema_test_codex` before the suites connect, unless `TEST_DB_DISPOSABLE` names it (`DB_NAME=onedb_ci TEST_DB_DISPOSABLE=onedb_ci npm test`); see [Test bootstrap](#test-bootstrap).
+The tests do not load `.env`, which holds the settings of `npm run dev`; set `DB_*` in the shell. The test database guard refuses every database but `onedb_schema_test_codex` before the suites connect, unless `TEST_DB_DISPOSABLE` names it (`DB_NAME=onedb_ci TEST_DB_DISPOSABLE=onedb_ci npm test`); see [Test bootstrap](#test-bootstrap). [Tests and the database](docs/development/testing.md) describes the suites for whoever writes a test.
+
+One file, one test, or a run that watches:
+
+```bash
+npx vitest run tests/validation/core-validation.spec.ts
+npx vitest run -t "test name"
+npx vitest
+```
+
+Break the core on purpose, one line at a time (the validation lock, the state hash, the incremental fallback, the kept shapes and the scope check), and expect the suites of `npm test` to fail. This runs on demand, not in CI, and needs their PostgreSQL:
+
+```bash
+npm run check:mutations
+```
+
+Format and lint the TypeScript and JavaScript ([CONTRIBUTING.md, "Code style"](CONTRIBUTING.md#code-style)):
+
+```bash
+npm run format
+npm run check:lint
+```
+
+Check the documents: links, anchors, named paths and scripts, and the lists of tables, settings and services. `npm test` checks them too:
+
+```bash
+npm run check:documents
+```
 
 Reload the generic fixtures:
 
@@ -271,6 +300,7 @@ curl --cacert .pki/root_ca.crt --cert .pki/hd-dev.crt --key .pki/hd-dev.key \
   "https://localhost:3000/triples?subjectType=uri&subjectValue=https://example.org/resources/observation-1"
 ```
 
+   The stack's certificate names `localhost` and not `127.0.0.1`, so a client that verifies it uses `https://localhost:<HD_PUBLISHED_PORT>`.
    The copied certificate is valid for 24 hours; copy it again after that (the sidecar renews the one in its volume).
    The Swagger UI is at `https://localhost:3000/docs` (the browser does not know the stack's CA; import `.pki/root_ca.crt` or accept the warning for this development stack only).
 

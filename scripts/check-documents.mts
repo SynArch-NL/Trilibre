@@ -406,7 +406,7 @@ export function documentProblems(changed: Record<string, string> = {}): string[]
       const text = read(file)!;
       return [
         ...(isDocument ? brokenLinks(file, text, read, files) : []),
-        ...(/^(AGENTS\.md|README\.md|CONTRIBUTING\.md|docs\/api\/api-layer\.md|docs\/architecture\/core-api-boundaries\.md)$/.test(
+        ...(/^(AGENTS\.md|README\.md|CONTRIBUTING\.md|docs\/api\/api-layer\.md|docs\/architecture\/core-api-boundaries\.md|docs\/development\/.*\.md)$/.test(
           file,
         )
           ? missingPaths(text, files)
