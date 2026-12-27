@@ -212,7 +212,7 @@ describe('the shapes:write scope in TripleService', () => {
         }),
       ).rejects.toMatchObject(forbidden);
     });
-    // The refusal of the whole batch comes before any transaction (AGENTS.md, "Rules").
+    // The refusal of the whole batch comes before any transaction (docs/development/rules-and-checks.md).
     expect(early.statements).toEqual([]);
     expect(early.writes.storeValueInTransaction).not.toHaveBeenCalled();
 

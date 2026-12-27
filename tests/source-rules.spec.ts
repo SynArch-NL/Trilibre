@@ -19,8 +19,9 @@ import {
   unescapedErrorsInLogs,
 } from './source-rules.helper';
 
-// Rules of AGENTS.md that the code of src/ can be checked for without running it (#154). The violations
-// that src/ has today are listed, each under the issue that removes it (known-violations.helper.ts).
+// Rules of docs/development/rules-and-checks.md that the code of src/ can be checked for without
+// running it (#154). The violations that src/ has today are listed, each under the issue that removes
+// it (known-violations.helper.ts).
 
 const SHACL = 'src/validation/shacl';
 const WORKER = `${SHACL}/worker/main.ts`;

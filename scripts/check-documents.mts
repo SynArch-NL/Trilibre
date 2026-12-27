@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
 // What the documents say about the files of this repository: links and anchors resolve, the paths and npm
-// scripts they name exist, and their lists of tables, settings and services are right (#154). The test
-// suite checks this (tests/documents.spec.ts). CI also runs this file with Node alone for a pull request
-// that changes only documentation, which skips the tests; so it imports nothing but Node's own modules
-// and has only types that Node can strip.
+// scripts they name exist, their lists of tables, settings and services are right (#154), and AGENTS.md
+// is not too long (#332). The test suite checks this (tests/documents.spec.ts). CI also runs this file
+// with Node alone for a pull request that changes only documentation, which skips the tests; so it
+// imports nothing but Node's own modules and has only types that Node can strip.
 
 /** Reads a file by its path from the root of the repository; undefined when there is none. */
 type Read = (path: string) => string | undefined;
@@ -14,6 +14,12 @@ type Read = (path: string) => string | undefined;
 const HISTORY = /^docs\/commits\//;
 /** Folders with code or documents; an installation, a build and local files are not looked through. */
 const FOLDERS = ['.github', 'docker', 'docs', 'scripts', 'sql', 'src', 'tests'];
+
+/**
+ * Some coding agents read no more than this of AGENTS.md, which every session loads in full; what is
+ * longer goes to docs/development/ (#332).
+ */
+const AGENTS_LIMIT = 32 * 1024;
 
 /** Names that are no file of this repository, or not a script of it any more, with the reason. */
 const ACCEPTED: Record<string, string> = {
@@ -131,6 +137,13 @@ function missingPaths(text: string, files: Set<string>): string[] {
     ...codes(text).filter((code) => !exists(plain(code)) && missing(code).length > 0),
     ...[...text.matchAll(BLOCK)].flatMap(([block]) => missing(block)),
   ].map((path) => `path ${path}`);
+}
+
+function tooLong(text: string): string[] {
+  const size = Buffer.byteLength(text.replaceAll('\r\n', '\n'));
+  return size > AGENTS_LIMIT
+    ? [`${size} bytes, above the ${AGENTS_LIMIT} that every agent reads`]
+    : [];
 }
 
 /** The text of a section: from its heading to the next one of the same or a higher level. */
@@ -411,6 +424,7 @@ export function documentProblems(changed: Record<string, string> = {}): string[]
         )
           ? missingPaths(text, files)
           : []),
+        ...(file === 'AGENTS.md' ? tooLong(text) : []),
         // Also as a list of words, `["npm", "run", "dev"]`.
         ...all(text.replaceAll('", "', ' '), /npm run (?:-\S+ )*([a-z][\w-]*(?::[\w-]+)*)/g)
           .filter((name) => !scripts.has(name))

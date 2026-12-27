@@ -265,6 +265,18 @@ describe('The documents', () => {
     ]);
   });
 
+  it('AGENTS.md has at most the 32 KiB that every agent reads', () => {
+    // The path that the check accepts in this file, and a character of two bytes: the limit counts
+    // bytes, not characters.
+    const filled = (size: number) => ({
+      'AGENTS.md': '`docs/adr/README.md` é'.padEnd(size - 1, 'x'),
+    });
+    expect(problemsWith(filled(32_768))).toEqual([]);
+    expect(problemsWith(filled(32_769))).toEqual([
+      'AGENTS.md: 32769 bytes, above the 32768 that every agent reads',
+    ]);
+  });
+
   it('the header of the Compose file names every service', () => {
     expect(problemsWith(edited(COMPOSE, '#   ca-fingerprint ', '#   ca-none        '))).toEqual([
       'docker-compose.yml: its header lacks the service ca-fingerprint',

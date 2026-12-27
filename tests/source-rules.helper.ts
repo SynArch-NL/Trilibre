@@ -1,8 +1,8 @@
 import { dirname, join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
-// Finds violations of the rules of AGENTS.md in the code of src/, through the TypeScript compiler API
-// and its type checker. Each function returns one line per violation, without a line number, so that
+// Finds violations of the rules of docs/development/rules-and-checks.md in the code of src/, through
+// the TypeScript compiler API and its type checker. Each function returns one line per violation, without a line number, so that
 // the known ones in source-rules.spec.ts stay valid when code moves within its file.
 
 const ROOT = process.cwd();
