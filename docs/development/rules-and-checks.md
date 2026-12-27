@@ -2,11 +2,11 @@
 
 The rules for a change, each with the test or check that enforces it. "Review only" means that no test or check does, so the review of a pull request has to; an issue number marks a known gap. How the code works is in [Code structure](code-structure.md), and the tests are in [Tests and the database](testing.md).
 
-**These rules are as binding as those in [AGENTS.md](../../AGENTS.md).** A pull request that loosens or removes one, or its check, says so in its description and links the decision of the owner.
+[AGENTS.md](../../AGENTS.md) has them in short; this is the full text, and **it is as binding**. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
 
-## Rules that AGENTS.md has in short
+## What may be built, and what the review checks
 
-They limit what may be built, protect data, access or the API contract, or are checked by the review only. `AGENTS.md` has each of them in one or two sentences; this is the full text.
+These rules limit what may be built, protect data, access or the API contract, or are checked by the review only.
 
 | Rule | Checked by |
 | --- | --- |
@@ -35,7 +35,7 @@ They limit what may be built, protect data, access or the API contract, or are c
 | Documentation, commit notes and OpenAPI descriptions are in English; commit messages use Conventional Commits; a pull request with code comes with its note in `docs/commits/`. | Review only. |
 | A pull request with code gets the review of "Review before a pull request is ready" in `AGENTS.md`. | Review only. |
 
-These are in `AGENTS.md` too, and no test or check covers them in full:
+No test or check covers these in full:
 
 | Rule | Checked by |
 | --- | --- |
@@ -49,9 +49,9 @@ These are in `AGENTS.md` too, and no test or check covers them in full:
 | A deprecated setting or header is removed in a pull request of its own, once the consumers have confirmed (authentication plan, ["Coordination with consumers"](../architecture/authentication-implementation-plan.md#coordination-with-consumers), rule 4). | Review only. |
 | The e2e suites run only against a disposable PostgreSQL: they empty the tables of their database. A suite that opens a connection of its own for destructive statements checks it with `assertDisposableTestConnection`. | The guard in `tests/onedb-test-db.ts`, which refuses a database that is not named as disposable. That a suite with its own connection uses it: review only. |
 
-## Rules that are only here
+## What a test or CI fails on
 
-A test or CI fails on each of them; what it does not cover is named with it.
+What the test or check does not cover is named with it.
 
 | Rule | Checked by |
 | --- | --- |

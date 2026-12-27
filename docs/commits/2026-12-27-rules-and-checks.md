@@ -2,13 +2,13 @@
 
 ## Summary
 
-Issue [#332](https://github.com/SynArch-NL/Trilibre/issues/332), the second of its two pull requests. The table "Rules" of `AGENTS.md` moves to `docs/development/rules-and-checks.md`, with the column that names the check of each rule. `AGENTS.md` keeps the rules that limit what may be built, that protect data, access or the API contract, or that only the review checks, each in one or two sentences. It goes from 33 kB to 22 kB.
+Issue [#332](https://github.com/SynArch-NL/Trilibre/issues/332), the second of its two pull requests. The table "Rules" of `AGENTS.md` moves to `docs/development/rules-and-checks.md`, with the column that names the check of each rule. `AGENTS.md` keeps every rule in one or two sentences, without its check. It goes from 33 kB to 24 kB.
 
 ## Changes included
 
-- **The 37 rows of "Rules"** stand word for word in `docs/development/rules-and-checks.md`. Of these, 24 are in `AGENTS.md` in short: the two on the fields and the size of a request are one there, and so are the three on the layers and the SQL. The other thirteen stand only in the new document. A test or CI fails on each of them: the shapes that incremental validation keeps, the helpers of the spec files, `.env`, the reference image, the declared packages, the Node version and the advisories, what is declared once, spreads into `push`, the documents, the worker and the process of the validation, the formatter and the linter.
+- **The 37 rows of "Rules"** stand word for word in `docs/development/rules-and-checks.md`. `AGENTS.md` has each of them in short; rows that belong together are one there: the fields and the size of a request, the layers and the SQL, the worker and the process of the validation, the declared packages and their versions, and the formatter and the linter.
 - **The sentences below the table** are in both, in the new document with their check.
-- **New: those rules are as binding as the ones in `AGENTS.md`.** A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
+- **New: the full text is as binding as `AGENTS.md`.** A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
 - **"Code Review Rules"** stands directly below "Rules", with the same text. It was at the end of the file, beyond the 32 KiB that some agents read.
 - **"Review before a pull request is ready"** no longer repeats step 2 of "Pull requests and review". Changed by a decision of the owner: a security weakness that the pull request itself brings may be reported on that pull request, because that code is not on `main` yet. One that is already on `main` stays private, as before.
 - **`npm run check:documents`** fails when `AGENTS.md` is larger than 32 KiB, with a test in `tests/documents.spec.ts`.
@@ -21,4 +21,4 @@ Issue [#332](https://github.com/SynArch-NL/Trilibre/issues/332), the second of i
 ## Remarks
 
 - The issue lets "This repository has moved to the way of working in 'Work and decisions'" go, because the shared agreements would no longer have that condition. They still do, so the sentence stays until they change.
-- `AGENTS.md` stays below the 28 KiB of the issue with room for the 3 kB by which the shared agreements will grow.
+- The issue has thirteen rules, those that a test or CI fails on, in the new document only. They are in `AGENTS.md` in short here, as a group of their own: whether they leave it is still a decision of the owner. The file stays below the 28 KiB of the issue with them, also with the 3 kB by which the shared agreements will grow.

@@ -21,7 +21,7 @@ Trilibre, called HD in the documents and the code (after its earlier name, Healt
 
 ## Rules
 
-The rules in short. [Rules and checks](docs/development/rules-and-checks.md) has each of them in full, with the test or check that enforces it or "review only", and the rules that a test or CI fails on. **Those rules are as binding as the ones here. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.**
+The rules in short. [Rules and checks](docs/development/rules-and-checks.md) has each of them in full, with the test or check that enforces it, or "review only". The full text is as binding as this one. **A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.**
 
 Storage and SQL:
 
@@ -59,6 +59,19 @@ The code and its settings:
 - A new environment variable goes into `src/config/env.schema.ts`, `.env.example` and the README.
 - A new production dependency has a licence compatible with `AGPL-3.0-only` (ADR 0007).
 - Do not run HD or its tests through tsx or another tool based on esbuild: it skips the validation of the DTOs without an error.
+
+A test or CI fails on these:
+
+- Incremental validation keeps the shapes of a write only when the write conforms and has committed; an audit and a dry run, which write nothing, keep the stored shapes at once.
+- The validation worker reads of `shacl-engine` and its RDF/JS packages only what `src/validation/shacl/worker/engine.ts` types. The validation process loads only its program, the files of `src/` it shares with HD and the packages of the engine: it imports Nest, `pg` and the database code only as types.
+- The SHACL, RDF and XSD namespaces, the key of the validation lock, the limits of the bounded integer types and the lexical forms of the literal datatypes are each declared once in `src/`.
+- A list is spread into `push` only when its length has a bound far below 125,000, and is added with a loop otherwise.
+- HD loads no `.env` of its own: only `npm run dev` and `npm run seed` load one (ADR 0011).
+- The reference image (ADR 0010) runs `node dist/src/main.js` as the container's first process, as uid `1000`, under `NODE_ENV=production`, without the sources or the development dependencies, and the Docker stack runs it. `npm run seed` needs `NODE_ENV=development` or `test`.
+- `package.json` declares the packages that `src/` imports under `dependencies`. HD runs on the Node version of its `engines`, and its production dependencies have no advisory of high or critical severity.
+- A spec file takes its test certificates from `tests/test-certificates.helper.ts` and starts HD's application on the test database through `tests/test-app.helper.ts`.
+- In the documents, links and anchors resolve, the paths and npm scripts they name exist, and their lists are complete and name nothing that is gone. This file has at most 32 KiB.
+- The TypeScript and JavaScript are in the form of the formatter, Biome, with lines of at most 100 characters, and have no unused imports, variables, private class members or function parameters.
 
 ## Code Review Rules
 
