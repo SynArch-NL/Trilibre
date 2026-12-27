@@ -233,7 +233,7 @@ describe('The documents', () => {
     ]);
   });
 
-  it('the paths that the documents of the contract name exist', () => {
+  it('the paths that the documents of the contract and of the development name exist', () => {
     expect(
       problemsWith({
         ...edited(
@@ -246,10 +246,22 @@ describe('The documents', () => {
           'src/validation/shacl/core-dataset.ts',
           'src/validation/shacl/none.ts',
         ),
+        ...edited(
+          'docs/development/code-structure.md',
+          'src/auth/client-certificate.ts',
+          'src/auth/none.ts',
+        ),
+        ...edited(
+          'docs/development/testing.md',
+          'tests/tls/tls-context.spec.ts',
+          'tests/tls/none.spec.ts',
+        ),
       }),
     ).toEqual([
       'docs/api/api-layer.md: path npx tsx scripts/measure-shape-in-none.ts',
       'docs/architecture/core-api-boundaries.md: path src/validation/shacl/none.ts',
+      'docs/development/code-structure.md: path src/auth/none.ts',
+      'docs/development/testing.md: path tests/tls/none.spec.ts',
     ]);
   });
 

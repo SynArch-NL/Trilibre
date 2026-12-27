@@ -12,7 +12,8 @@ const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'u
   devDependencies: Record<string, string>;
   engines: { node: string };
 };
-// Production dependencies that HD's code does not import, and why (AGENTS.md, "Conventions").
+// Production dependencies that HD's code does not import, and why (docs/development/code-structure.md,
+// "Compiler and packages").
 const dependenciesWithoutImport = [
   '@fastify/static', // @nestjs/swagger has it loaded to serve the Swagger UI's assets
   'lodash', // pins the version shacl-engine resolves

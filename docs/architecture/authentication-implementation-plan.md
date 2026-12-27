@@ -123,7 +123,7 @@ Decided, and why:
 - **The bootstrap superuser keeps its name** (`onedb` in HD's stack), since renaming it would change nothing on an existing volume. It has no `pg_hba` line over TCP, and its password is used by initdb only.
 - **The superuser creates the roles**: an init script on a new volume, a step by hand on an existing one, since `onedb_owner` cannot create roles.
 - **Both roles log in with a client certificate whose CN is the role**, with an explicit DNS SAN that the CA's policy allows, because a role name with an underscore is no DNS name.
-- **The seed runs as `onedb_api`**, so the fixture that wrote into `dataTypes` went. The integration tests no longer run inside the stack (`docker compose exec api npm run test:integration`): they log in as the superuser of a disposable PostgreSQL, as in CI, create their database and apply the schema and the role files, and run HD's statements as `onedb_api` ("Tests and the database" in [AGENTS.md](../../AGENTS.md#tests-and-the-database)).
+- **The seed runs as `onedb_api`**, so the fixture that wrote into `dataTypes` went. The integration tests no longer run inside the stack (`docker compose exec api npm run test:integration`): they log in as the superuser of a disposable PostgreSQL, as in CI, create their database and apply the schema and the role files, and run HD's statements as `onedb_api` ([Tests and the database](../development/testing.md#the-test-database)).
 
 ### Secrets after phase 2
 

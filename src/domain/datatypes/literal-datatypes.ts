@@ -312,7 +312,7 @@ function xsd<const Name extends string, const Legacy extends string, Value exten
  * table (`src/infrastructure/onedb-values/one-db-value.tables.ts`), keyed by its prefixed name, so
  * a row without one does not compile. Adding a datatype is adding a row here, an entry there, and
  * its table, catalog row and the uniqueness constraint of its values in `sql/OneDB Postgres.sql`
- * (AGENTS.md, "Layers").
+ * (docs/development/code-structure.md, "Adding a datatype").
  */
 export const LITERAL_DATATYPES = [
   xsd('string', {
