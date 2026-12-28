@@ -24,6 +24,10 @@ How the tests of HD work, for whoever writes or runs one. The commands are in th
 - The suites run with `TLS_MODE=off` and an all-scope test client (`tests/auth/test-client.helper.ts`), set by `configureOneDbTestEnv()` whatever the environment says; `startTestApp` sends the client's bearer through `authenticateAsTestClient(app)` unless the suite sends its own credentials (`authenticate: false`).
 - A test that calls `TripleService` directly to write shapes runs it in `runAsSystem(...)`: without a request client the `shapes:write` check fails closed.
 
+## The certificate sidecar
+
+`tests/certificate-sidecar.spec.ts` runs `scripts/pki/issue-and-renew.sh` with a stand-in for `step`, to test how it ends. It runs it with `sh`, and with BusyBox's shell too, which the image of the sidecar has, where the `busybox` command is there. It is skipped on Windows. Everything else of the script runs only in the Docker stack (`npm run smoke:renewal`, and the start of the stack itself).
+
 ## The configuration in a test
 
 - A unit test that builds HD's configuration takes it from `testConfig()` or `TEST_ENV` (`tests/test-config.helper.ts`), which holds `DB_SSL_MODE: 'disable'`, `TLS_MODE: 'off'`, `AUTH_DISABLED: 'true'` and `NODE_ENV: 'test'`: without `NODE_ENV` HD runs as production and refuses the other three ([ADR 0011](../architecture/adr-0011-fail-closed-without-node-env.md)).
