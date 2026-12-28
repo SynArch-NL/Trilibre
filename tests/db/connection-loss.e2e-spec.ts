@@ -96,8 +96,8 @@ describe('A transaction whose PostgreSQL connection ends', () => {
     20_000,
   );
 
-  // A shutdown ends the parallel workers of a statement too. PostgreSQL then fails the statement
-  // with 57P01 while the session is still there, so no end of the connection follows.
+  // PostgreSQL then fails the statement with 57P01 and the session goes on, so no end of the
+  // connection follows.
   it('answers 503 when only a parallel worker of a statement of a transaction ends', async () => {
     const failed = database
       .transaction(async (executor) => {

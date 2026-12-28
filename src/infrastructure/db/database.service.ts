@@ -98,9 +98,9 @@ const QUERY_CANCELED = '57014';
 const LOCK_NOT_AVAILABLE = '55P03';
 /**
  * The start of the SQLSTATEs with which PostgreSQL ends a session, such as `57P01` (a shutdown, or
- * `pg_terminate_backend`) and `57P05` (`idle_session_timeout`). When it ends a parallel worker of
- * the statement, as a shutdown does too, the statement fails with `57P01` on a session that is
- * still there: the same answer then, and the pool drops the connection.
+ * `pg_terminate_backend`) and `57P05` (`idle_session_timeout`). When it ends only a parallel worker
+ * of the statement, the statement fails with `57P01` and the session goes on: the same answer then,
+ * and the pool drops the connection.
  */
 const SESSION_ENDED_CLASS = '57P';
 
@@ -322,8 +322,8 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
         await this.rollbackQuietly(client, () => connectionError !== undefined);
       }
 
-      // As in query(): the SQLSTATE tells as well, when PostgreSQL ended a parallel worker of a
-      // statement and no end of the connection follows.
+      // As in query(), the SQLSTATE tells as well: when only a parallel worker of a statement was
+      // ended, no end of the connection follows.
       if (!connectionError && isSessionEnded(error)) {
         connectionError = error instanceof Error ? error : new Error(String(error));
       }

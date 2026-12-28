@@ -86,7 +86,7 @@ describe('A lost connection of a transaction, with a stand-in client', () => {
     expect(client.listenerCount('error')).toBe(0);
   });
 
-  // As when a shutdown ends a parallel worker of the statement: no 'error' follows.
+  // As when only a parallel worker of the statement is ended: no 'error' follows.
   it('answers 503 for SQLSTATE 57P01 on a session that is still there, and drops the connection', async () => {
     const { service, client, queries } = setup();
     const original = client.query;
