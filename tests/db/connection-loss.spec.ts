@@ -1,6 +1,11 @@
 import { EventEmitter } from 'node:events';
 
-import { BadRequestException, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DatabaseService } from '../../src/infrastructure/db/database.service';
@@ -95,5 +100,48 @@ describe('A lost connection of a transaction, with a stand-in client', () => {
     const { service, client } = setup();
     await service.transaction(async (executor) => executor.query('SELECT 1'));
     expect(client.listenerCount('error')).toBe(0);
+  });
+});
+
+describe('A lost connection of a query outside a transaction, with a stand-in client', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const failingWith = (code: string, afterwards: (client: EventEmitter) => void) => {
+    const { service, client } = setup();
+    client.query = async () => {
+      afterwards(client);
+      throw Object.assign(new Error('refused by PostgreSQL'), { code });
+    };
+    return { service, client };
+  };
+
+  // PostgreSQL answers the statement with a FATAL error and closes the connection after: at that
+  // moment pg has not reported the end of the connection.
+  it.each([
+    ['57P01', 'an operator, or a restart, ends the session'],
+    ['57P02', 'another process of PostgreSQL crashed'],
+    ['57P05', 'idle_session_timeout runs out as the statement arrives'],
+  ])('answers 503 for SQLSTATE %s: %s', async (code) => {
+    const { service, client } = failingWith(code, (ending) =>
+      setImmediate(() => ending.emit('error', new Error('Connection terminated unexpectedly'))),
+    );
+    // As pg-pool, which listens again from the release on.
+    client.release.mockImplementation(() => client.on('error', () => undefined));
+    const failed = service.query('SELECT 1');
+    await expect(failed).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(failed).rejects.toMatchObject({ message: 'Database connection lost' });
+    expect(client.release).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  it('answers 503 when the end of the connection is reported first, with any SQLSTATE', async () => {
+    const { service } = failingWith('XX000', (client) =>
+      client.emit('error', new Error('Connection terminated unexpectedly')),
+    );
+    await expect(service.query('SELECT 1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('keeps 500 for a statement that PostgreSQL refuses on a connection that stays', async () => {
+    const { service } = failingWith('42P01', () => undefined);
+    await expect(service.query('SELECT 1')).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

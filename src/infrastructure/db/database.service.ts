@@ -96,6 +96,11 @@ const POOL_WAIT_TIMEOUT = 'timeout exceeded when trying to connect';
 /** PostgreSQL's SQLSTATEs of a cancelled statement and of a lock wait that ran out of time. */
 const QUERY_CANCELED = '57014';
 const LOCK_NOT_AVAILABLE = '55P03';
+/**
+ * The start of the SQLSTATEs with which PostgreSQL ends a session: a shutdown or an operator
+ * (`57P01`), a crash (`57P02`), a dropped database (`57P04`), `idle_session_timeout` (`57P05`).
+ */
+const SESSION_ENDED_CLASS = '57P';
 
 /**
  * One pool and the TLS material its connections use. `pg` reads the certificate and key from the
@@ -195,7 +200,9 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
       } catch (error: unknown) {
         failure ??= error instanceof Error ? error : new Error(String(error));
         // As in a transaction: an ended connection is the database's unavailability, not HD's
-        // fault.
+        // fault. PostgreSQL ends a session by answering the statement with an error and closing the
+        // connection after, so pg has often not reported the end yet, and the SQLSTATE tells.
+        connectionLost ||= extractSqlState(error)?.startsWith(SESSION_ENDED_CLASS) ?? false;
         if (connectionLost && !(error instanceof HttpException && error.getStatus() < 500)) {
           throw new ServiceUnavailableException('Database connection lost');
         }
