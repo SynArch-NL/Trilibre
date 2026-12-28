@@ -60,6 +60,14 @@ const POOL_PROBE_TIMEOUT_MS = 15_000;
 const KEEPALIVE_INITIAL_DELAY_MS = 10_000;
 
 /**
+ * How long the connection of `GET /health` may stay idle, whatever `DB_IDLE_TIMEOUT_MS` is. The
+ * expiry of PostgreSQL's certificate that `/health` reports comes from the handshake of a new
+ * connection, so a longer time would let a monitor keep one connection open, and with it the
+ * expiry of a certificate that has been renewed since (#195).
+ */
+const HEALTH_IDLE_TIMEOUT_MS = 10_000;
+
+/**
  * How much longer than `statement_timeout` HD waits for the reply to a statement before it ends the
  * connection itself. PostgreSQL cancels a statement that runs too long and answers; this limit is
  * for a reply that never comes. A server or proxy that keeps the connection open without answering
@@ -453,7 +461,7 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
   }
 
   private createGeneration(material: PgSslMaterial): PoolGeneration {
-    const createPool = (max: number): Pool => {
+    const createPool = (max: number, idleTimeoutMillis: number): Pool => {
       const pool = new Pool({
         host: this.config.DB_HOST,
         port: this.config.DB_PORT,
@@ -461,7 +469,7 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
         user: this.config.DB_USER,
         password: this.config.DB_PASSWORD,
         max,
-        idleTimeoutMillis: this.config.DB_IDLE_TIMEOUT_MS,
+        idleTimeoutMillis,
         // Bounds both the wait for a free connection and the time a new one takes to connect.
         connectionTimeoutMillis: this.config.DB_POOL_ACQUIRE_TIMEOUT_MS,
         // Sent when the connection starts, so PostgreSQL cancels a statement that runs longer,
@@ -487,8 +495,8 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
     };
 
     return {
-      pool: createPool(this.config.DB_POOL_MAX),
-      healthPool: createPool(1),
+      pool: createPool(this.config.DB_POOL_MAX, this.config.DB_IDLE_TIMEOUT_MS),
+      healthPool: createPool(1, HEALTH_IDLE_TIMEOUT_MS),
       material,
       inFlight: 0,
       retired: false,

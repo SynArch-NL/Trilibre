@@ -23,6 +23,7 @@ const fake = vi.hoisted(() => {
     static failNextQuery: Error | undefined;
     readonly options: {
       max: number;
+      idleTimeoutMillis?: number;
       keepAlive?: boolean;
       keepAliveInitialDelayMillis?: number;
       ssl: { cert?: Buffer; key?: Buffer; ca?: Buffer } | false;
@@ -179,6 +180,14 @@ describe('database pool rotation on a renewed client certificate', () => {
         clientCertificateNotAfter: notAfter(first),
       },
     });
+  });
+
+  it('keeps an idle connection for DB_IDLE_TIMEOUT_MS, and that of /health for 10 seconds', () => {
+    expect(config.DB_IDLE_TIMEOUT_MS).toBe(300_000);
+    expect(fake.pools[0]!.options.idleTimeoutMillis).toBe(300_000);
+    // A longer time would let a monitor keep the connection open, and /health would go on reporting
+    // the expiry of a certificate of PostgreSQL that has been renewed since.
+    expect(fake.healthPools[0]!.options.idleTimeoutMillis).toBe(10_000);
   });
 
   it('records the expiry of the server certificate from the handshake of a new connection', () => {

@@ -72,7 +72,9 @@ const envSchema = z
     // DB_HOST is an IP address (pgVerifiedName).
     DB_SSL_SERVERNAME: z.string().trim().default(''),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
-    DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(10000),
+    // How long a connection for requests may stay idle before the pool closes it: the first request
+    // after a pause shorter than this opens no new one.
+    DB_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(300000),
     // How long a request waits for a pooled connection, connecting included, before it answers 503
     // DatabaseUnavailable.
     DB_POOL_ACQUIRE_TIMEOUT_MS: timeLimit.default(10000),
