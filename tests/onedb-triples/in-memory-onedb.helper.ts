@@ -169,8 +169,10 @@ export class InMemoryOneDb {
     const datasets = collaborator<CoreDatasetRepository>('CoreDatasetRepository', {
       read: async () => this.dataset(),
       count: async () => this.rows.length,
-      readByIds: async (_executor, ids) =>
-        this.dataset().filter((triple) => ids.includes(triple.id)),
+      readByIds: async (_executor, ids) => {
+        const wanted = new Set(ids);
+        return this.dataset().filter((triple) => wanted.has(triple.id));
+      },
       lastTripleId: async (executor) => {
         this.expectTransaction(executor);
         return String(this.lastTripleId);
