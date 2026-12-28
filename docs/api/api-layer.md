@@ -697,14 +697,20 @@ The validation lock serializes the writes, dry runs and audits (the legacy subje
 included) of every HD instance on one database. Within one process they wait for it in a queue, first come first served, without a
 database connection; only the first of them waits in PostgreSQL. So writers that wait cannot take
 the pool from reads. `GET /health` checks the database over a connection of its own, so it answers
-while the pool is busy. PostgreSQL sees up to `DB_POOL_MAX` + 1 connections per instance, plus those
-of the previous pool while a renewed client certificate replaces it. The pool closes a connection
-that is idle for `DB_IDLE_TIMEOUT_MS`, by default 5 minutes: the first request after a longer pause
-opens a new one, with a new TLS handshake. The connection of `GET /health` is closed after 10 idle
-seconds, whatever that setting is. The limit on the validation lock
-applies to that lock only: the rest of the write's transaction has the database's own
-`lock_timeout`, and another lock that is not free in time answers `503` `LockTimeout` "Timed out
-waiting for a database lock".
+while the pool is busy. The limit on the validation lock applies to that lock only: the rest of the
+write's transaction has the database's own `lock_timeout`, and another lock that is not free in
+time answers `503` `LockTimeout` "Timed out waiting for a database lock".
+
+PostgreSQL sees up to `DB_POOL_MAX` + 1 connections per instance, plus those of the previous pool
+while a renewed client certificate replaces it. The pool closes a connection that is idle for
+`DB_IDLE_TIMEOUT_MS`, by default 5 minutes: the first request after a longer pause opens a new one,
+with a new TLS handshake. Where PostgreSQL (`idle_session_timeout`) or a proxy in between ends idle
+connections sooner, set it below that limit: otherwise HD logs an error of the pool for each
+connection that is ended.
+
+Whatever that setting is, the connection of `GET /health` is closed after 10 idle seconds, and
+replaced after a minute when a monitor asks more often than that. So the expiry of PostgreSQL's
+certificate that `/health` reports follows a renewal within about a minute.
 
 An audit (`POST /validation/dataset`, and the legacy `POST /validation/subjects/:subjectValueListId`
 and `.../resolved`) holds the validation lock for its whole validation, up to
