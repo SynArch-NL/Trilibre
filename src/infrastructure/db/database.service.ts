@@ -204,7 +204,7 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
         // As in a transaction: an ended connection is the database's unavailability, not HD's
         // fault. PostgreSQL ends a session by answering the statement with an error and closing the
         // connection after, so pg has often not reported the end yet, and the SQLSTATE tells.
-        connectionLost ||= extractSqlState(error)?.startsWith(SESSION_ENDED_CLASS) ?? false;
+        connectionLost ||= isSessionEnded(error);
         if (connectionLost && !(error instanceof HttpException && error.getStatus() < 500)) {
           throw new ServiceUnavailableException('Database connection lost');
         }
@@ -320,6 +320,12 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
       if (!connectionError) {
         // A ROLLBACK on a connection that is ending fails too; that failure is not worth a line.
         await this.rollbackQuietly(client, () => connectionError !== undefined);
+      }
+
+      // As in query(): the SQLSTATE tells as well, when PostgreSQL ended a parallel worker of a
+      // statement and no end of the connection follows.
+      if (!connectionError && isSessionEnded(error)) {
+        connectionError = error instanceof Error ? error : new Error(String(error));
       }
 
       // A caller's error (4xx) stays what it is; anything else on a lost connection is the
@@ -775,6 +781,11 @@ function endConnection(client: PoolClient): void {
   } else {
     void client.end().catch(() => undefined);
   }
+}
+
+/** Whether a statement failed because PostgreSQL ended its session, or a parallel worker of it. */
+function isSessionEnded(error: unknown): boolean {
+  return extractSqlState(error)?.startsWith(SESSION_ENDED_CLASS) ?? false;
 }
 
 function describeSqlState(error: unknown): string {

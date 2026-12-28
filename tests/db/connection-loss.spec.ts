@@ -86,6 +86,23 @@ describe('A lost connection of a transaction, with a stand-in client', () => {
     expect(client.listenerCount('error')).toBe(0);
   });
 
+  // As when a shutdown ends a parallel worker of the statement: no 'error' follows.
+  it('answers 503 for SQLSTATE 57P01 on a session that is still there, and drops the connection', async () => {
+    const { service, client, queries } = setup();
+    const original = client.query;
+    client.query = async (sql: string) => {
+      if (sql !== 'SELECT 1') return original(sql);
+      throw Object.assign(new Error('terminating background worker "parallel worker"'), {
+        code: '57P01',
+      });
+    };
+    const failed = service.transaction(async (executor) => executor.query('SELECT 1'));
+    await expect(failed).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(failed).rejects.toMatchObject({ message: 'Database connection lost' });
+    expect(queries).toEqual(['BEGIN', 'ROLLBACK']);
+    expect(client.release).toHaveBeenCalledWith(expect.any(Error));
+  });
+
   it('lets a 4xx of the callback through', async () => {
     const { service, loseConnection } = setup();
     await expect(

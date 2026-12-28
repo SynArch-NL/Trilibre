@@ -95,6 +95,29 @@ describe('A transaction whose PostgreSQL connection ends', () => {
     },
     20_000,
   );
+
+  // A shutdown ends the parallel workers of a statement too. PostgreSQL then fails the statement
+  // with 57P01 while the session is still there, so no end of the connection follows.
+  it('answers 503 when only a parallel worker of a statement of a transaction ends', async () => {
+    const failed = database
+      .transaction(async (executor) => {
+        await executor.query('SET LOCAL debug_parallel_query = on');
+        await executor.query('SELECT pg_sleep(30) AS "connection-loss"');
+      })
+      .then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+    await endSession(
+      superuser,
+      `"backend_type" = 'parallel worker' AND "wait_event" = 'PgSleep' AND "query" LIKE '%connection-loss%'`,
+    );
+    const error = await failed;
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error).toMatchObject({ message: 'Database connection lost' });
+    const next = await database.transaction((executor) => executor.query('SELECT 1 AS "one"'));
+    expect(next.rows).toEqual([{ one: 1 }]);
+  }, 20_000);
 });
 
 describe('A request that only reads, whose PostgreSQL connection ends', () => {
