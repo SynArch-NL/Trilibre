@@ -15,3 +15,8 @@ No time limit changes and no retry is added.
 - The suite passes against a disposable PostgreSQL 16: 8 tests.
 - With the read made to fail (`limit=0`), the test fails with the status and the body: `{"statusCode":400,"message":"limit must not be less than 1",…}: expected 400 to be 200`.
 - `npm run check:format`, `check:lint`, `typecheck`, `build`, `check:build` and `check:documents` pass. `npm test`, in three shards that each had a PostgreSQL of their own: 2,485 of 2,486 tests passed. The one that failed ran out of its 5 seconds on a machine under load, without the change too ([#341](https://github.com/SynArch-NL/Trilibre/issues/341)).
+- **The independent review:** three reviewers (correctness; security; tests and documentation) and a fourth who tried to refute their findings. Their one finding, a P3, was that this note lacked its last section.
+
+## Remarks
+
+- None.
