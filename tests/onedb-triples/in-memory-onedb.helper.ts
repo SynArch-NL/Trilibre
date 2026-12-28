@@ -61,6 +61,9 @@ export class InMemoryOneDb {
   readonly service: TripleService;
   private stored = new Map<string, ValueReadResult>();
   private rows: TripleRecord[] = [];
+  /** The ids of the values, and the triples, by what makes each of them unique. */
+  private valueIds = new Map<string, string>();
+  private rowOf = new Map<string, TripleRecord>();
   private lastValueListId = 100;
   private lastTripleId = 0;
   private executor: QueryExecutor | undefined;
@@ -85,6 +88,8 @@ export class InMemoryOneDb {
       deleteTriples: async (ids, executor) => {
         this.expectTransaction(executor);
         const deleted = ids.map(String);
+        for (const row of this.rows)
+          if (deleted.includes(row.id)) this.rowOf.delete(tripleKey(row));
         this.rows = this.rows.filter((row) => !deleted.includes(row.id));
       },
       findTripleById: async (id) => record(String(id))[0] ?? null,
@@ -164,8 +169,10 @@ export class InMemoryOneDb {
     const datasets = collaborator<CoreDatasetRepository>('CoreDatasetRepository', {
       read: async () => this.dataset(),
       count: async () => this.rows.length,
-      readByIds: async (_executor, ids) =>
-        this.dataset().filter((triple) => ids.includes(triple.id)),
+      readByIds: async (_executor, ids) => {
+        const wanted = new Set(ids);
+        return this.dataset().filter((triple) => wanted.has(triple.id));
+      },
       lastTripleId: async (executor) => {
         this.expectTransaction(executor);
         return String(this.lastTripleId);
@@ -205,7 +212,12 @@ export class InMemoryOneDb {
         if (lock !== validationLock)
           throw new Error(`Another lock than the validation lock: ${lock}`);
         if (this.executor) throw new Error('A transaction inside a transaction');
-        const before = { stored: new Map(this.stored), rows: [...this.rows] };
+        const before = {
+          stored: new Map(this.stored),
+          valueIds: new Map(this.valueIds),
+          rows: [...this.rows],
+          rowOf: new Map(this.rowOf),
+        };
         const executor: QueryExecutor = {
           query: async (sql) => this.statement(sql),
         };
@@ -216,8 +228,7 @@ export class InMemoryOneDb {
           this.transactions.push('commit');
           return result;
         } catch (error) {
-          this.stored = before.stored;
-          this.rows = before.rows;
+          Object.assign(this, before);
           this.transactions.push('rollback');
           throw error;
         } finally {
@@ -269,15 +280,12 @@ export class InMemoryOneDb {
   }
 
   private insert(triple: Triple): TripleRecord {
-    const same = this.rows.find(
-      (row) =>
-        row.subjectValueListId === triple.subjectValueListId &&
-        row.predicateValueListId === triple.predicateValueListId &&
-        row.objectValueListId === triple.objectValueListId,
-    );
+    const key = tripleKey(triple);
+    const same = this.rowOf.get(key);
     if (same) return same;
     const row = { ...triple, id: String(++this.lastTripleId) };
     this.rows.push(row);
+    this.rowOf.set(key, row);
     return row;
   }
 
@@ -285,23 +293,33 @@ export class InMemoryOneDb {
     const [existing] = this.find(input);
     if (existing !== undefined) return existing;
     const id = String(++this.lastValueListId);
-    this.stored.set(id, { ...plannedReadValue(resolveOneDbWriteMapping(input)), valueListId: id });
+    const value = { ...plannedReadValue(resolveOneDbWriteMapping(input)), valueListId: id };
+    this.stored.set(id, value);
+    this.valueIds.set(valueKey(value), id);
     return id;
   }
 
   private find(input: ValueStorageInput): string[] {
-    const wanted = plannedReadValue(resolveOneDbWriteMapping(input));
-    return [...this.stored.values()]
-      .filter(
-        (value) =>
-          value.dataTypeId === wanted.dataTypeId &&
-          value.rawValue === wanted.rawValue &&
-          value.datatype === wanted.datatype &&
-          value.language === wanted.language,
-      )
-      .map((value) => value.valueListId);
+    const id = this.valueIds.get(valueKey(plannedReadValue(resolveOneDbWriteMapping(input))));
+    return id === undefined ? [] : [id];
   }
 }
+
+const tripleKey = (triple: Triple): string =>
+  JSON.stringify([
+    triple.subjectValueListId,
+    triple.predicateValueListId,
+    triple.objectValueListId,
+  ]);
+
+const valueKey = (value: Omit<ValueReadResult, 'valueListId'>): string =>
+  JSON.stringify([
+    value.dataTypeId,
+    typeof value.rawValue,
+    String(value.rawValue),
+    value.datatype,
+    value.language,
+  ]);
 
 /** A page of rows in ascending id, as the repository reads it: `limit` rows after `cursor`. */
 function pageOf<Row extends { id: string }>(
