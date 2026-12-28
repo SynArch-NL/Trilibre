@@ -59,7 +59,8 @@ The code and its settings:
 - A new environment variable goes into `src/config/env.schema.ts`, `.env.example` and the README.
 - A new production dependency has a licence compatible with `AGPL-3.0-only` (ADR 0007).
 - The validation worker reads of `shacl-engine` and its RDF/JS packages only what `src/validation/shacl/worker/engine.ts` types.
-- The documents name nothing that is gone, also where `npm run check:documents` does not look.
+- The lexical forms of the literal datatypes and the limits of the bounded integer types are each declared once in `src/`, also in another spelling.
+- Outside `docs/commits/`, the paths and scripts that the documents name exist, and their lists are complete and name nothing that is gone, also where `npm run check:documents` does not look.
 - Do not run HD or its tests through tsx or another tool based on esbuild: it skips the validation of the DTOs without an error.
 
 The other rules are only in ["What a test or CI fails on"](docs/development/rules-and-checks.md#what-a-test-or-ci-fails-on): a test or CI fails on a change that breaks one. They are as binding as these.

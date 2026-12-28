@@ -17,7 +17,7 @@ Each topic has one home:
 | [docs/development/](./docs/development/) | For whoever changes HD: the rules with what checks each of them (`rules-and-checks.md`), how the code works today (`code-structure.md`), and the tests with their database (`testing.md`). |
 | [docs/operations/](./docs/operations/) | The certificate authority and the certificates (`pki.md`), erasing a stored value, and the terms that an older HD stored outside the IRI rules. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Issues, commit notes and the code style. |
-| [AGENTS.md](./AGENTS.md) | The rules for a change in short, and the working agreements. |
+| [AGENTS.md](./AGENTS.md) | The rules for a change in short, but for some that a test or CI fails on, and the working agreements. |
 
 Decisions are indexed in [docs/architecture/README.md](./docs/architecture/README.md); open work and open decisions are GitHub issues.
 
