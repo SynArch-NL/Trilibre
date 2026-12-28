@@ -23,6 +23,8 @@ const fake = vi.hoisted(() => {
     static failNextQuery: Error | undefined;
     readonly options: {
       max: number;
+      idleTimeoutMillis?: number;
+      maxLifetimeSeconds?: number;
       keepAlive?: boolean;
       keepAliveInitialDelayMillis?: number;
       ssl: { cert?: Buffer; key?: Buffer; ca?: Buffer } | false;
@@ -179,6 +181,28 @@ describe('database pool rotation on a renewed client certificate', () => {
         clientCertificateNotAfter: notAfter(first),
       },
     });
+  });
+
+  it.each([
+    ['5 minutes by default', undefined, 300_000],
+    ['the time that is set', '5000', 5_000],
+  ])('keeps an idle connection for requests for %s', async (_, value, expected) => {
+    const other = new DatabaseService(
+      testConfig(value === undefined ? {} : { DB_IDLE_TIMEOUT_MS: value }),
+    );
+    try {
+      expect(fake.pools.at(-1)!.options.idleTimeoutMillis).toBe(expected);
+      expect(fake.pools.at(-1)!.options.maxLifetimeSeconds).toBeUndefined();
+      // The setting does not reach the connection of /health. It is replaced after a minute at the
+      // latest, also under a monitor that never leaves it idle for 10 seconds: otherwise /health
+      // would go on reporting the expiry of a certificate that PostgreSQL has renewed since.
+      expect(fake.healthPools.at(-1)!.options).toMatchObject({
+        idleTimeoutMillis: 10_000,
+        maxLifetimeSeconds: 60,
+      });
+    } finally {
+      await other.onModuleDestroy();
+    }
   });
 
   it('records the expiry of the server certificate from the handshake of a new connection', () => {

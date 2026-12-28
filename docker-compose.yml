@@ -219,7 +219,7 @@ services:
       DB_SSL_CERT: /certs/db-client.crt
       DB_SSL_KEY: /certs/db-client.key
       DB_POOL_MAX: 10
-      DB_IDLE_TIMEOUT_MS: 10000
+      DB_IDLE_TIMEOUT_MS: 300000
       # HTTPS with the certificate of api-cert, reloaded on every renewal without a restart.
       TLS_MODE: required
       TLS_CERT_FILE: /certs/tls.crt

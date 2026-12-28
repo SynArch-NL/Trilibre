@@ -7,7 +7,7 @@ import {
   OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
+import type { PoolClient, PoolConfig, QueryResult, QueryResultRow } from 'pg';
 import { Pool, types } from 'pg';
 
 import { currentRequestClient, type RequestClient } from '../../common/request-context';
@@ -58,6 +58,16 @@ const POOL_PROBE_TIMEOUT_MS = 15_000;
  * noticed by the operating system's probes after this idle time, not after its default of hours.
  */
 const KEEPALIVE_INITIAL_DELAY_MS = 10_000;
+
+/**
+ * How long the connection of `GET /health` may stay idle, whatever `DB_IDLE_TIMEOUT_MS` is, and how
+ * old it may become. The expiry of PostgreSQL's certificate that `/health` reports comes from the
+ * handshake of a new connection. A monitor that asks before the idle time is over keeps the
+ * connection open, so without a maximum age `/health` would go on reporting the expiry of a
+ * certificate that has been renewed since (#195).
+ */
+const HEALTH_IDLE_TIMEOUT_MS = 10_000;
+const HEALTH_MAX_LIFETIME_SECONDS = 60;
 
 /**
  * How much longer than `statement_timeout` HD waits for the reply to a statement before it ends the
@@ -453,15 +463,16 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
   }
 
   private createGeneration(material: PgSslMaterial): PoolGeneration {
-    const createPool = (max: number): Pool => {
+    const createPool = (
+      limits: Pick<PoolConfig, 'max' | 'idleTimeoutMillis' | 'maxLifetimeSeconds'>,
+    ): Pool => {
       const pool = new Pool({
         host: this.config.DB_HOST,
         port: this.config.DB_PORT,
         database: this.config.DB_NAME,
         user: this.config.DB_USER,
         password: this.config.DB_PASSWORD,
-        max,
-        idleTimeoutMillis: this.config.DB_IDLE_TIMEOUT_MS,
+        ...limits,
         // Bounds both the wait for a free connection and the time a new one takes to connect.
         connectionTimeoutMillis: this.config.DB_POOL_ACQUIRE_TIMEOUT_MS,
         // Sent when the connection starts, so PostgreSQL cancels a statement that runs longer,
@@ -487,8 +498,15 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
     };
 
     return {
-      pool: createPool(this.config.DB_POOL_MAX),
-      healthPool: createPool(1),
+      pool: createPool({
+        max: this.config.DB_POOL_MAX,
+        idleTimeoutMillis: this.config.DB_IDLE_TIMEOUT_MS,
+      }),
+      healthPool: createPool({
+        max: 1,
+        idleTimeoutMillis: HEALTH_IDLE_TIMEOUT_MS,
+        maxLifetimeSeconds: HEALTH_MAX_LIFETIME_SECONDS,
+      }),
       material,
       inFlight: 0,
       retired: false,
