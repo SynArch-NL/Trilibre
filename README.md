@@ -244,7 +244,7 @@ It checks that the certificate chains to the root, that plain HTTP is not served
 | `scripts/smoke-db-tls.ts` | The database checks of that smoke test, inside HD's host group (`HD_DB_CHECK_COMMAND`) |
 | `scripts/smoke-renewal.ts` | `npm run smoke:renewal` |
 | `scripts/hash-client-secret.ts` | By hand, for a client's secret and its hash ([Clients](#clients)) |
-| `scripts/pki/*.sh` | By the containers of the stack ([docs/operations/pki.md](docs/operations/pki.md)) |
+| `scripts/pki/*.sh` | By the containers of the stack ([docs/operations/pki.md](docs/operations/pki.md)); `tests/certificate-sidecar.spec.ts` runs `issue-and-renew.sh` too |
 
 ## Running HD outside the development stack
 

@@ -26,7 +26,7 @@ How the tests of HD work, for whoever writes or runs one. The commands are in th
 
 ## The certificate sidecar
 
-`tests/certificate-sidecar.spec.ts` runs `scripts/pki/issue-and-renew.sh` with a stand-in for `step`, to test how it ends. It runs it with `sh`, and with BusyBox's shell too, which the image of the sidecar has, where the `busybox` command is there. It is skipped on Windows. Everything else of the script runs only in the Docker stack (`npm run smoke:renewal`, and the start of the stack itself).
+`tests/certificate-sidecar.spec.ts` tests how `scripts/pki/issue-and-renew.sh` ends, with a stand-in for `step`. It runs the script under `sh`, and under BusyBox's shell, which the image of the sidecar has, when the `busybox` command is installed. It is skipped on Windows. The rest of the script is tested only in the Docker stack (`npm run smoke:renewal`, and the start of the stack itself).
 
 ## The configuration in a test
 
