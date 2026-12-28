@@ -16,7 +16,7 @@ No code, test or check changes.
 
 ## Verification
 
-- `npm run check:documents` passes.
+- `npm run check:documents` and `tests/documents.spec.ts` pass.
 - GitHub reports no errors in the changed `CODEOWNERS` on this branch.
 - The combination was tested before in a separate, private repository: a change to a file with a code owner waited for the owner although the ruleset asks for no other approval, another change merged on the check alone, and an approval lapsed after a push.
 - One lighter review, by an independent reviewer. No P0 or P1, one P2 and two P3, all fixed here: that the full text of the rules has no code owner was said in the decision index only, the remark on the ruleset named only the check, and the line in `AGENTS.md` read as if the issue is the record of a decision.
