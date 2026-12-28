@@ -1,6 +1,6 @@
 # Code structure
 
-How the code of HD works today, for whoever changes it: the storage model, the layers, the validation, authentication and TLS, and the settings of the compiler and the packages. The rules for a change are in [AGENTS.md](../../AGENTS.md); this document describes, and a pull request that changes what it says changes it too. What a client sees is in the [API layer](../api/api-layer.md), what belongs in the core in [core API boundaries](../architecture/core-api-boundaries.md), and why something is as it is in the [decision index](../architecture/README.md).
+How the code of HD works today, for whoever changes it: the storage model, the layers, the validation, authentication and TLS, and the settings of the compiler and the packages. The rules for a change are in [AGENTS.md](../../AGENTS.md) and [Rules and checks](rules-and-checks.md); this document describes, and a pull request that changes what it says changes it too. What a client sees is in the [API layer](../api/api-layer.md), what belongs in the core in [core API boundaries](../architecture/core-api-boundaries.md), and why something is as it is in the [decision index](../architecture/README.md).
 
 ## Storage model
 
