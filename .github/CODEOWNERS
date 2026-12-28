@@ -1,3 +1,9 @@
-# Every change to the default branch needs the approval of the code owner below, given after the
-# last push (repository ruleset main-via-pr).
-* @SynArch-NL
+# The instructions for coding agents and the workflows need the approval of the code owner below, given
+# after the last push. For every other file, docs/development/rules-and-checks.md included, the required
+# check Reviewer gives the agreement (repository ruleset main-via-pr; AGENTS.md, "Review before a pull
+# request is ready").
+/.github/ @SynArch-NL
+.claude/ @SynArch-NL
+.mcp.json @SynArch-NL
+AGENTS.md @SynArch-NL
+CLAUDE.md @SynArch-NL
