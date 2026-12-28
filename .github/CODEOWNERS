@@ -1,6 +1,7 @@
-# The files that hold the rules of this repository need the approval of the code owner below, given after
-# the last push. For every other file the required check Reviewer gives the agreement (repository ruleset
-# main-via-pr; AGENTS.md, "Review before a pull request is ready").
+# The instructions for coding agents and the workflows need the approval of the code owner below, given
+# after the last push. For every other file, docs/development/rules-and-checks.md included, the required
+# check Reviewer gives the agreement (repository ruleset main-via-pr; AGENTS.md, "Review before a pull
+# request is ready").
 /.github/ @SynArch-NL
 .claude/ @SynArch-NL
 .mcp.json @SynArch-NL
