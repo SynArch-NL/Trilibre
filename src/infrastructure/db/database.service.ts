@@ -97,8 +97,10 @@ const POOL_WAIT_TIMEOUT = 'timeout exceeded when trying to connect';
 const QUERY_CANCELED = '57014';
 const LOCK_NOT_AVAILABLE = '55P03';
 /**
- * The start of the SQLSTATEs with which PostgreSQL ends a session: a shutdown or an operator
- * (`57P01`), a crash (`57P02`), a dropped database (`57P04`), `idle_session_timeout` (`57P05`).
+ * The start of the SQLSTATEs with which PostgreSQL ends a session, such as `57P01` (a shutdown, or
+ * `pg_terminate_backend`) and `57P05` (`idle_session_timeout`). When it ends a parallel worker of
+ * the statement, as a shutdown does too, the statement fails with `57P01` on a session that is
+ * still there: the same answer then, and the pool drops the connection.
  */
 const SESSION_ENDED_CLASS = '57P';
 

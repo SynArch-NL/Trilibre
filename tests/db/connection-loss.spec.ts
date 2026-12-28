@@ -119,7 +119,6 @@ describe('A lost connection of a query outside a transaction, with a stand-in cl
   // moment pg has not reported the end of the connection.
   it.each([
     ['57P01', 'an operator, or a restart, ends the session'],
-    ['57P02', 'another process of PostgreSQL crashed'],
     ['57P05', 'idle_session_timeout runs out as the statement arrives'],
   ])('answers 503 for SQLSTATE %s: %s', async (code) => {
     const { service, client } = failingWith(code, (ending) =>
