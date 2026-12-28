@@ -67,6 +67,7 @@ describe.each(['full', 'incremental'] as const)(
         method: 'GET',
         url: `/triples?subjectType=uri&subjectValue=${encodeURIComponent(subject)}&limit=10`,
       });
+      expect(response.statusCode, response.body.slice(0, 500)).toBe(200);
       return response
         .json()
         .items.find(
