@@ -1,6 +1,6 @@
 # Tests and the database
 
-How the tests of HD work, for whoever writes or runs one. The commands are in the [README, "Development"](../../README.md#development), with a disposable PostgreSQL for them; the rules for a change are in [AGENTS.md](../../AGENTS.md).
+How the tests of HD work, for whoever writes or runs one. The commands are in the [README, "Development"](../../README.md#development), with a disposable PostgreSQL for them; the rules for a change are in [AGENTS.md](../../AGENTS.md) and [Rules and checks](rules-and-checks.md).
 
 ## Kinds of tests
 

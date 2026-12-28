@@ -2,7 +2,7 @@
 
 The rules for a change, each with the test or check that enforces it. "Review only" means that no test or check does, so the review of a pull request has to. How the code works is in [Code structure](code-structure.md), and the tests are in [Tests and the database](testing.md).
 
-[AGENTS.md](../../AGENTS.md) has them in short, so a change of a rule changes both. This is the full text: **it is as binding**, and holds where they differ. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
+[AGENTS.md](../../AGENTS.md) has them in short, so a change of a rule changes both; those under ["What a test or CI fails on"](#what-a-test-or-ci-fails-on) are only here. This is the full text: **it is as binding**, and holds where they differ. A pull request that loosens or removes a rule, or its check, says so in its description and links the decision of the owner.
 
 ## What may be built, and what the review checks
 
@@ -51,7 +51,7 @@ No test or check covers these in full:
 
 ## What a test or CI fails on
 
-What the test or check does not cover is named with it.
+These rules are not in `AGENTS.md`, because a pull request that breaks one fails. That holds only as long as something enforces them: a rule that loses its test or check goes back to `AGENTS.md` in short, in the same pull request. What the test or check does not cover is named with it; for the worker and the documents `AGENTS.md` has that part.
 
 | Rule | Checked by |
 | --- | --- |
