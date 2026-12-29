@@ -53,8 +53,9 @@ describe('Declared dependencies', () => {
   });
 
   it('declares every package that scripts/ and tests/ import', () => {
-    // The scripts are development tools, run through tsx (itself a development dependency) or, for
-    // check:build, from the build in a tree with the development dependencies, so declared is enough.
+    // The scripts are development tools, run through tsx (itself a development dependency), by Node
+    // itself or, for check:build, from the build in a tree with the development dependencies, so
+    // declared is enough.
     const declared = { ...manifest.dependencies, ...manifest.devDependencies };
     const undeclared = [...importedPackages('scripts', 'tests')].filter(
       ([name]) => !(name in declared),

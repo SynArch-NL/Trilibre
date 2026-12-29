@@ -499,17 +499,33 @@ type Scope = ReadonlyMap<CodeSymbol, { held: string[]; written: string[] }>;
  */
 export function unescapedErrorsInLogs(source: Source): string[] {
   const { checker } = source;
-  const symbolOf = (node: ts.Node): CodeSymbol | undefined => {
+  // The search asks the same of a node many times, and each question is a request to the compiler's process.
+  const remember = <N extends ts.Node, T>(ask: (node: N) => T): ((node: N) => T) => {
+    const answers = new Map<N, T>();
+    return (node) => {
+      if (!answers.has(node)) answers.set(node, ask(node));
+      return answers.get(node)!;
+    };
+  };
+  const symbolOf = remember((node: ts.Node): CodeSymbol | undefined => {
     const symbol = checker.getSymbolAtLocation(node);
     return symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  });
+  /** What an assignment to `node` fills: its symbol or, as every key of an index signature has the same one, that and the key. */
+  const targetOf = (node: ts.Node): CodeSymbol | string | undefined => {
+    const symbol = symbolOf(node);
+    return symbol?.escapedName === ts.InternalSymbolName.Index &&
+      ts.isPropertyAccessExpression(node)
+      ? `${symbol.id}.${node.name.text}`
+      : symbol;
   };
 
   const calls = new Map<CodeSymbol, ts.CallExpression[]>();
   /** The calls that a value is an argument of, by name, and at which position. */
   const passed = new Map<CodeSymbol, [call: ts.CallExpression, index: number][]>();
-  const assignments = new Map<CodeSymbol, ts.Expression[]>();
-  const add = <T>(map: Map<CodeSymbol, T[]>, symbol: CodeSymbol | undefined, ...items: T[]) =>
-    symbol && map.set(symbol, [...(map.get(symbol) ?? []), ...items]);
+  const assignments = new Map<CodeSymbol | string, ts.Expression[]>();
+  const add = <K, T>(map: Map<K, T[]>, key: K | undefined, ...items: T[]) =>
+    key && map.set(key, [...(map.get(key) ?? []), ...items]);
   for (const file of source.files) {
     walk(file, (node) => {
       if (ts.isCallExpression(node)) add(calls, symbolOf(node.expression), node);
@@ -522,18 +538,18 @@ export function unescapedErrorsInLogs(source: Source): string[] {
         ts.isPropertyAccessExpression(node.expression) &&
         node.expression.name.text === 'push'
       )
-        add(assignments, symbolOf(node.expression.expression), ...node.arguments);
+        add(assignments, targetOf(node.expression.expression), ...node.arguments);
       if (
         ts.isBinaryExpression(node) &&
         node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
         node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
       )
-        add(assignments, symbolOf(node.left), node.right);
+        add(assignments, targetOf(node.left), node.right);
     });
   }
 
   /** An `Error`, a list of them, or a value that may be one because its type says nothing about it. */
-  const mayBeError = (node: ts.Node): boolean =>
+  const mayBeError = remember((node: ts.Node): boolean =>
     [node, unwrap(node as ts.Expression)].some((expression) => {
       const type = checker.getTypeAtLocation(expression);
       return [type, checker.getIndexTypeOfType(type, IndexKind.Number) ?? type].some(
@@ -545,7 +561,8 @@ export function unescapedErrorsInLogs(source: Source): string[] {
             ),
           ),
       );
-    });
+    }),
+  );
 
   /** The function of src/ that an expression is or names. */
   const functionOf = (node: ts.Node): ts.FunctionLikeDeclaration | undefined => {
@@ -638,7 +655,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
       if (ts.isPropertyAccessExpression(node)) {
         if (['message', 'stack'].includes(node.name.text) && mayBeError(node.expression))
           return [node.getText()];
-        return all(assignments.get(symbolOf(node)!) ?? [], (value) => errorTexts(value, scope));
+        return all(assignments.get(targetOf(node)!) ?? [], (value) => errorTexts(value, scope));
       }
       if (ts.isTemplateExpression(node))
         return all(
@@ -678,7 +695,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
       visiting.delete(node);
     }
   };
-  const hasText = (node: ts.Expression): boolean => {
+  const hasText = remember((node: ts.Expression): boolean => {
     const type = checker.getTypeAtLocation(node);
     return !partsOf(type).every(
       (part) =>
@@ -689,7 +706,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
           TypeFlags.Undefined |
           TypeFlags.Null),
     );
-  };
+  });
   /** What a function of src/ returns for parameters with these values. With a second argument, escapeLogText keeps line breaks; that of stackForLog is the bound of its first line. */
   const enter = (
     fn: ts.FunctionLikeDeclaration,
