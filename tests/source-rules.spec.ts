@@ -364,6 +364,8 @@ describe('The rules for the code of src/', () => {
           logger.error('r ' + line('r', 'r', line('r', error.message)));
           logger.error('s ' + escapeLogText(error.stack ?? '', true));
           console.info('t', state.last);
+          process.env.LAST_ERROR = error.message;
+          logger.error('B', process.env.LAST_ERROR);
         }
         const state = { last: '' };
         export function remember(error: Error): void { state.last += error.message; }
@@ -392,6 +394,7 @@ describe('The rules for the code of src/', () => {
           logger.error(\`o \${line('status', String(status))} \${error.message.length} \${error.name}\`);
           const escaped = escapeLogText(text(error));
           logger.error(\`p \${escaped}\`);
+          logger.log(\`C \${process.env.PORT}\`);
           new Map([['error', error.message]]).get('error');
         }`,
     };
@@ -503,6 +506,7 @@ describe('The rules for the code of src/', () => {
           '"y" with error.message',
           '"z …" with error.message',
           '"A" with value.stack',
+          '"B" with error.message',
         ].map((found) => `src/api/logs.sample.ts: ${found}`),
       ],
     ])('%s', (_rule, find, expected) => {

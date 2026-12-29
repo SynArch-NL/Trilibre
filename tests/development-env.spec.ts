@@ -36,7 +36,7 @@ describe('The development configuration', () => {
     // nor Node's own loader, which needs no package.
     const sources = (dir: string): string[] =>
       readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
-        .filter((name) => /\.m?ts$/.test(name))
+        .filter((name) => /\.[cm]?ts$/.test(name))
         .map((name) => join(dir, name));
     const loading = [...sources('src'), ...sources('scripts')].filter((file) =>
       /loadEnvFile|dotenv|--env-file/.test(readFileSync(join(root, file), 'utf8')),

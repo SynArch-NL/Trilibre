@@ -860,11 +860,11 @@ Consequences for clients:
 
 The request mappers then refuse a string with U+0000, which PostgreSQL's text types cannot hold, and a string that is not well-formed Unicode, with a lone surrogate (`\uD800`), which PostgreSQL's driver would store as U+FFFD, another string than the one validated. Both are refused in every part of a component, in the subject search and in a filter value of the query, also when a quoted term writes them as an escape (`\u0000`, `\uD800`); the message names the field. In a best-effort batch that fails only its item. An unexpected error of a batch item is answered as `Unexpected batch mapping error` or `Unexpected batch processing error`, never with its internal text, which goes to the log.
 
-The pipe finds the DTO of a route through decorator metadata. The `tsc` build (`npm run build`, `npm start`), `npm run dev` (`@swc-node/register`) and the tests (SWC through `unplugin-swc`) all emit it, so the same rules apply everywhere. An invalid DTO is rejected before a request mapper runs. What guards this, per runner:
+The pipe finds the DTO of a route through decorator metadata. The `tsc` build (`npm run build`, `npm start`), `npm run dev` (SWC through `scripts/register-typescript.cts`) and the tests (SWC through `unplugin-swc`) all emit it, so the same rules apply everywhere. An invalid DTO is rejected before a request mapper runs. What guards this, per runner:
 
 - the tests: the e2e test `rejects invalid DTOs in the global ValidationPipe before a request mapper runs` and `tests/dto-validation-metadata.spec.ts`, both compiled by SWC as the tests are;
 - the `tsc` build: `npm run check:build`, which CI runs after `npm run build`. It loads the build's `AppModule` and fails when a whole `@Body()` or `@Query()` parameter does not resolve to a class with validation rules;
-- `npm run dev`: `tests/dto-validation-metadata.spec.ts` runs the check of `npm run check:build` from the sources under `@swc-node/register`, the runner of `npm run dev`.
+- `npm run dev`: `tests/dto-validation-metadata.spec.ts` runs the check of `npm run check:build` from the sources through `scripts/register-typescript.cts`, the hook of `npm run dev`;
 - the running build: the TLS smoke test (`npm run smoke:tls`), which CI runs against the Docker stack, whose HD is the reference image. It sends `GET /triples` with a query field `TripleQueryDto` does not declare and expects the pipe's 400; without the metadata the request would get 200.
 
 The request mappers still check what matters, such as the page limit, as a second line. They turn `limit: null`, which `@IsOptional()` lets through, into the default page, and stay correct for a caller without the pipe.

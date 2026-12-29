@@ -2,8 +2,8 @@
 // DTO. `npm run check:build` runs the compiled copy of this script (dist/scripts) after
 // `npm run build`, so AppModule below is the app as `npm start` runs it. The tests check the same
 // through SWC (tests/dto-validation-metadata.spec.ts) and never load the build; that spec also runs
-// this script from source under @swc-node/register, the runner of `npm run dev`. Run from source
-// through tsx, which emits no metadata, it fails.
+// this script from source through the hook of `npm run dev` (scripts/register-typescript.cts). Run
+// from source through tsx, which emits no metadata, it fails.
 import { TripleQueryDto } from '../src/api/triples/triples.contracts';
 import { AppModule } from '../src/app.module';
 import { dtoParameters, hasValidationRules } from './dto-validation-metadata';
