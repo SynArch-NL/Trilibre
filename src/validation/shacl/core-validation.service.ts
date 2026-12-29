@@ -784,13 +784,18 @@ export interface ValidateOptions {
 /**
  * How the validation process runs its program (`worker/main.ts`), compiled with the rest of HD: the
  * build runs `worker/main.js` beside this file. When HD runs from its TypeScript sources (`npm run
- * dev` and the tests), the process runs `worker/main.ts` through `@swc-node/register`, the hook of
- * `npm run dev`, which Node finds from the working directory, as it does for `npm run dev`.
+ * dev` and the tests), the process runs `worker/main.ts` through the hook of `npm run dev`,
+ * `scripts/register-typescript.cts`, which the build does not have.
  */
 export function workerProgram(file = __filename): string[] {
-  const source = extname(file) === '.ts';
-  const main = join(dirname(file), 'worker', source ? 'main.ts' : 'main.js');
-  return source ? ['--require', '@swc-node/register', main] : [main];
+  const directory = dirname(file);
+  return extname(file) === '.ts'
+    ? [
+        '--require',
+        join(directory, '..', '..', '..', 'scripts', 'register-typescript.cts'),
+        join(directory, 'worker', 'main.ts'),
+      ]
+    : [join(directory, 'worker', 'main.js')];
 }
 
 /** The predicates that shape the structure of the shapes' lists and paths. */

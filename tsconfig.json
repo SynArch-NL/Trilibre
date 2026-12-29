@@ -24,6 +24,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "scripts/**/*.mts",
+    "scripts/**/*.cts",
     "tests/**/*.ts"
   ],
   "exclude": [

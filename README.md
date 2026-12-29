@@ -240,6 +240,7 @@ It checks that the certificate chains to the root, that plain HTTP is not served
 | `scripts/onedb-core-schema.ts` | The check that the database holds OneDB's core tables, for `seed.ts` and the bootstrap of the tests |
 | `scripts/check-build-metadata.ts` | `npm run check:build`; with the next file the only scripts that are part of the build |
 | `scripts/dto-validation-metadata.ts` | The check itself, for `check-build-metadata.ts` and `tests/dto-validation-metadata.spec.ts` |
+| `scripts/register-typescript.cts` | The hook that compiles the TypeScript sources as Node loads them: by `npm run dev`, and by HD for its validation process when it runs from the sources, as in the tests |
 | `scripts/smoke-tls.ts` | `npm run smoke:tls`; it makes its certificate of another CA with `tests/test-certificates.helper.ts`, so it runs from a checkout |
 | `scripts/smoke-db-tls.ts` | The database checks of that smoke test, inside HD's host group (`HD_DB_CHECK_COMMAND`) |
 | `scripts/smoke-renewal.ts` | `npm run smoke:renewal` |

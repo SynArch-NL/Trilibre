@@ -22,11 +22,11 @@ Why: recorded for four of them. `lodash` and `rdf-validation` pin the versions t
 
 Why HD is built as CommonJS was not recorded.
 
-## TypeScript 7 beside the compiler API of TypeScript 6
+## TypeScript 7, and HD's own hook for the sources
 
-The compiler is TypeScript 7, installed as `@typescript/native` (an npm alias of `typescript@7`). `typescript` is an alias of `@typescript/typescript6`, because `@swc-node/register` (`npm run dev`) and `tests/source-rules.helper.ts` load the compiler API from that package and TypeScript 7.0 ships none ([#95](https://github.com/SynArch-NL/Trilibre/issues/95), 2026-11-18, [commit note](../commits/2026-11-18-typescript-7.md)). [#111](https://github.com/SynArch-NL/Trilibre/issues/111) removes the alias.
+HD builds and typechecks with TypeScript 7 ([#95](https://github.com/SynArch-NL/Trilibre/issues/95), 2026-11-18, [commit note](../commits/2026-11-18-typescript-7.md)). Until 2026-12-29 the package `typescript` was an alias of the compiler API of TypeScript 6, which TypeScript 7.0 did not have and two parts of HD used: `tests/source-rules.helper.ts`, and `@swc-node/register`, which ran the sources in `npm run dev`. TypeScript 7.1 has an API of its own, which the helper now uses. `@swc-node/register` still needs TypeScript 6 ([swc-project/swc-node#1049](https://github.com/swc-project/swc-node/issues/1049)), so the owner agreed on 2026-12-29 to replace it with a hook of HD's own ([#111](https://github.com/SynArch-NL/Trilibre/issues/111), [commit note](../commits/2026-12-29-typescript-6-removed.md)).
 
-`@typescript/typescript6` installs a TypeScript 6 `tsc` too, so `node_modules/.bin/tsc` may be either version: `npm run build` and `npm run typecheck` call `node_modules/@typescript/native/bin/tsc`, and so should anything else that needs TypeScript 7.
+The hook, `scripts/register-typescript.cts`, compiles each `.ts` file with SWC as Node loads it, as `@swc-node/register` did, and takes the settings that matter at run time from `tsconfig.json`. It registers itself in `require.extensions`, which Node documents as deprecated and which `@swc-node/register` used too. Node's `module.registerHooks` is not used: it leaves the resolution of an import without an extension, which the sources have everywhere, to the hook.
 
 ## Node 22 and PostgreSQL 16
 

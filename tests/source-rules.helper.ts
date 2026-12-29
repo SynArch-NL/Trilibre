@@ -1,5 +1,19 @@
 import { dirname, join, relative, sep } from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import {
+  API,
+  type Checker,
+  formatDiagnostics,
+  IndexKind,
+  ModuleKind,
+  type ModuleResolver,
+  type Program,
+  type Snapshot,
+  type Symbol as CodeSymbol,
+  SymbolFlags,
+  type Type,
+  TypeFlags,
+} from 'typescript/sync';
 
 // Finds violations of the rules of docs/development/rules-and-checks.md in the code of src/, through
 // the TypeScript compiler API and its type checker. Each function returns one line per violation, without a line number, so that
@@ -9,45 +23,42 @@ const ROOT = process.cwd();
 
 export interface Source {
   files: ts.SourceFile[];
-  checker: ts.TypeChecker;
-  program: ts.Program;
+  checker: Checker;
+  program: Program;
+  snapshot: Snapshot;
+  resolver: ModuleResolver;
 }
+
+/** The compiler: a process of its own, which answers the questions about the code and ends with this one. */
+let compiler: API | undefined;
 
 /** The code of src/, with `extra` files (path from the repository root to content) added to it. */
 export function loadSource(extra: Record<string, string> = {}, previous?: Source): Source {
-  const config = ts.getParsedCommandLineOfConfigFile(
-    join(ROOT, 'tsconfig.json'),
-    { noEmit: true },
-    {
-      ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-        throw new Error(String(diagnostic.messageText));
-      },
-    },
-  )!;
-  const added = new Map(
+  compiler ??= new API({ cwd: ROOT });
+  const config = compiler.parseConfigFile(join(ROOT, 'tsconfig.json'));
+  if (config.errors.length > 0) throw new Error(formatDiagnostics(config.errors, compiler));
+  const files = Object.fromEntries(
     Object.entries(extra).map(([path, text]) => [toPosix(join(ROOT, path)), text]),
   );
-  const host = ts.createCompilerHost(config.options);
-  const { fileExists, readFile } = host;
-  host.fileExists = (path) => added.has(toPosix(path)) || fileExists(path);
-  host.readFile = (path) => added.get(toPosix(path)) ?? readFile(path);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.getSourceFile = (path, options, ...rest) => {
-    const text = added.get(toPosix(path));
-    return text === undefined
-      ? (previous?.program.getSourceFile(path) ?? getSourceFile(path, options, ...rest))
-      : ts.createSourceFile(path, text, options, true);
-  };
-  const names = [
+  const rootFiles = [
     ...config.fileNames.filter((path) => pathOf(path).startsWith('src/')),
-    ...added.keys(),
+    ...Object.keys(files),
   ];
-  const program = ts.createProgram(names, config.options, host);
+  const changes = {
+    createPrograms: [{ rootFiles, compilerOptions: { ...config.options, noEmit: true } }],
+    fileSystem: { kind: 'layer', files },
+  } as const;
+  const snapshot = previous ? previous.snapshot.update(changes) : compiler.createSnapshot(changes);
+  const program = snapshot.operation.createdPrograms[0];
   return {
+    snapshot,
     program,
-    checker: program.getTypeChecker(),
-    files: program.getSourceFiles().filter((file) => pathOf(file.fileName).startsWith('src/')),
+    checker: program.getProject().checker,
+    resolver: compiler.createModuleResolver(config.options),
+    files: program
+      .getSourceFileNames()
+      .filter((path) => pathOf(path).startsWith('src/'))
+      .map((path) => program.getSourceFile(path)!),
   };
 }
 
@@ -57,7 +68,7 @@ const pathOf = (path: string): string => toPosix(relative(ROOT, path));
 
 function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
   visit(node);
-  ts.forEachChild(node, (child) => walk(child, visit));
+  node.forEachChild((child) => walk(child, visit));
 }
 
 function collect(
@@ -87,7 +98,7 @@ function moduleOf(node: ts.Node): string | undefined {
       node.expression.getText() === 'require')
   )
     name = node.arguments[0];
-  return name && ts.isStringLiteralLike(name) ? name.text : undefined;
+  return name && ts.isStringLiteralLikeNode(name) ? name.text : undefined;
 }
 
 /** Imports that a layer may not have: the layer, and what it may not import, with a slash at its end. */
@@ -123,13 +134,13 @@ export function forbiddenImports(source: Source): string[] {
  * counts as loaded, though the compilers leave that import out too: write `import type` for it.
  */
 export function loadedModules(source: Source, entry: string): string[] {
-  const { checker, program } = source;
+  const { checker, program, resolver, snapshot } = source;
   const isType = (binding: ts.ImportSpecifier | ts.ExportSpecifier | ts.ImportClause): boolean => {
-    if (binding.isTypeOnly) return true;
+    if (!ts.isImportClause(binding) && binding.isTypeOnly) return true;
     const symbol = binding.name && checker.getSymbolAtLocation(binding.name);
     const target =
-      symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-    return target !== undefined && (target.flags & ts.SymbolFlags.Value) === 0;
+      symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return target !== undefined && (target.flags & SymbolFlags.Value) === 0;
   };
   const onlyTypes = (node: ts.Node): boolean => {
     if (ts.isImportTypeNode(node)) return true;
@@ -144,30 +155,22 @@ export function loadedModules(source: Source, entry: string): string[] {
       );
     if (!ts.isImportDeclaration(node) || !node.importClause) return false;
     const clause = node.importClause;
-    if (clause.isTypeOnly) return true;
+    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
     const bindings = clause.namedBindings;
     return (
       (!clause.name || isType(clause)) &&
       (!bindings || (ts.isNamedImports(bindings) && bindings.elements.every(isType)))
     );
   };
-  /** The file a relative module names: as the program resolved it, or, for a `require`, as Node would. */
-  const fileOf = (node: ts.Node, module: string, from: ts.SourceFile): string | undefined => {
-    const specifier =
-      ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
-        ? node.moduleSpecifier
-        : ts.isExternalModuleReference(node)
-          ? node.expression
-          : ts.isCallExpression(node)
-            ? node.arguments[0]
-            : undefined;
-    const declaration = specifier && checker.getSymbolAtLocation(specifier)?.declarations?.[0];
-    const resolved =
-      declaration && ts.isSourceFile(declaration)
-        ? declaration.fileName
-        : ts.resolveModuleName(module, from.fileName, program.getCompilerOptions(), ts.sys)
-            .resolvedModule?.resolvedFileName;
-    return resolved && pathOf(resolved);
+  /** The file a relative module names, as Node's `require` finds it. */
+  const fileOf = (module: string, from: string): string | undefined => {
+    const { resolvedModule } = resolver.resolveModuleName(
+      module,
+      dirname(join(ROOT, from)),
+      ModuleKind.CommonJS,
+      { snapshot },
+    );
+    return resolvedModule && pathOf(resolvedModule.resolvedFileName);
   };
 
   const loaded = new Set<string>([entry]);
@@ -182,7 +185,7 @@ export function loadedModules(source: Source, entry: string): string[] {
         loaded.add(module);
         return;
       }
-      const target = fileOf(node, module, file);
+      const target = fileOf(module, path);
       if (target === undefined) loaded.add(`${module} (not found from ${path})`);
       else if (!loaded.has(target)) {
         loaded.add(target);
@@ -208,7 +211,7 @@ const SQL =
 
 /** The text of a literal, a template (`…` for what it fills in) or a concatenation of them. */
 function textOf(node: ts.Node): string {
-  if (ts.isStringLiteralLike(node)) return node.text;
+  if (ts.isStringLiteralLikeNode(node)) return node.text;
   if (ts.isTemplateExpression(node))
     return node.head.text + node.templateSpans.map((span) => '…' + span.literal.text).join('');
   if (isConcatenation(node)) return textOf(node.left) + textOf(node.right);
@@ -222,7 +225,7 @@ const start = (text: string): string => oneLine(text).slice(0, 70);
 /** The text of a whole literal, template or concatenation that is SQL. */
 function sqlOf(node: ts.Node): string | undefined {
   if (
-    !(ts.isStringLiteralLike(node) || ts.isTemplateExpression(node) || isConcatenation(node)) ||
+    !(ts.isStringLiteralLikeNode(node) || ts.isTemplateExpression(node) || isConcatenation(node)) ||
     isConcatenation(node.parent)
   )
     return undefined;
@@ -245,7 +248,8 @@ export function sqlHolders(source: Source): string[] {
   const nameOf = (node: ts.Node): string | undefined => {
     let name: string | undefined;
     for (let parent = node.parent; parent; parent = parent.parent) {
-      if (ts.isClassElement(parent)) name = parent.name?.getText() ?? 'constructor';
+      if (ts.isClassElement(parent))
+        name = ts.getNameOfDeclaration(parent)?.getText() ?? 'constructor';
       else if (ts.isClassDeclaration(parent)) return `${parent.name?.text}.${name}`;
       else if (
         (ts.isFunctionDeclaration(parent) || ts.isVariableDeclaration(parent)) &&
@@ -273,9 +277,11 @@ export function sqlHolders(source: Source): string[] {
 // ------------------------------------------------------------------------------------- injection
 
 const decoratorsOf = (node: ts.Node): string[] =>
-  (ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []).map(({ expression }) =>
-    (ts.isCallExpression(expression) ? expression.expression : expression).getText(),
-  );
+  (ts.canHaveDecorators(node) ? (node.modifiers ?? []) : [])
+    .flatMap((modifier) => (ts.isDecorator(modifier) ? [modifier.expression] : []))
+    .map((expression) =>
+      (ts.isCallExpression(expression) ? expression.expression : expression).getText(),
+    );
 
 /** Whether Nest fills the parameters of a constructor. */
 const isInjectable = (constructor: ts.ConstructorDeclaration): boolean =>
@@ -292,21 +298,23 @@ export function optionalInjections(source: Source): string[] {
           !decoratorsOf(parameter).includes('Optional') &&
           (parameter.questionToken ||
             parameter.initializer ||
-            hasFlag(source.checker.getTypeAtLocation(parameter), ts.TypeFlags.Undefined)),
+            hasFlag(source.checker.getTypeAtLocation(parameter), TypeFlags.Undefined)),
       )
       .map(
-        (parameter) => `${path}: ${node.parent.name?.text ?? 'class'}.${parameter.name.getText()}`,
+        (parameter) =>
+          `${path}: ${(ts.isClassLikeDeclaration(node.parent) && node.parent.name?.text) || 'class'}.${parameter.name.getText()}`,
       );
   });
 }
 
-const hasFlag = (type: ts.Type, flag: ts.TypeFlags): boolean =>
-  (type.isUnion() ? type.types : [type]).some((part) => (part.flags & flag) !== 0);
+/** The members of a union, or the type itself. */
+const partsOf = (type: Type): readonly Type[] => (type.isUnionType() ? type.getTypes() : [type]);
+const hasFlag = (type: Type, flag: TypeFlags): boolean =>
+  partsOf(type).some((part) => (part.flags & flag) !== 0);
 
 function unwrap(node: ts.Expression): ts.Expression {
   return ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isTypeAssertionExpression(node) ||
+    ts.isAssertionExpression(node) ||
     ts.isNonNullExpression(node) ||
     ts.isSatisfiesExpression(node) ||
     ts.isAwaitExpression(node)
@@ -323,11 +331,11 @@ function unwrap(node: ts.Expression): ts.Expression {
 export function probedCollaborators(source: Source): string[] {
   const injected = (node: ts.Expression): boolean => {
     const expression = unwrap(node);
-    const declaration = source.checker.getSymbolAtLocation(
-      ts.isPropertyAccessExpression(expression) ? expression.name : expression,
-    )?.valueDeclaration;
+    const declaration = source.checker
+      .getSymbolAtLocation(ts.isPropertyAccessExpression(expression) ? expression.name : expression)
+      ?.valueDeclaration?.resolve();
     if (!declaration) return false;
-    if (ts.isParameter(declaration))
+    if (ts.isParameterDeclaration(declaration))
       return ts.isConstructorDeclaration(declaration.parent) && isInjectable(declaration.parent);
     return (
       ts.isVariableDeclaration(declaration) &&
@@ -336,7 +344,7 @@ export function probedCollaborators(source: Source): string[] {
     );
   };
   return collect(source, (node, path) =>
-    (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+    ts.isAssertionExpression(node) &&
     /\bPartial</.test(node.type.getText()) &&
     injected(node.expression)
       ? `${path}: ${node.getText()}`
@@ -350,7 +358,7 @@ export function probedCollaborators(source: Source): string[] {
 export function literals(source: Source, pattern: RegExp): string[] {
   return collect(source, (node, path) => {
     const literal =
-      ts.isStringLiteralLike(node) ||
+      ts.isStringLiteralLikeNode(node) ||
       ts.isNumericLiteral(node) ||
       ts.isBigIntLiteral(node) ||
       ts.isTemplateHead(node) ||
@@ -384,7 +392,7 @@ export function patternCopies(
       texts = [node.text.slice(1, node.text.lastIndexOf('/'))];
     else if (ts.isStringLiteral(node)) texts = [node.text];
     else if (ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateLiteralToken(node))
-      texts = [node.text, node.rawText ?? node.text];
+      texts = [node.text, node.getText()];
     else return undefined;
     return bodies
       .filter(([, body]) => texts.some((text) => text.includes(body)))
@@ -410,7 +418,7 @@ function longLinesOf(file: ts.SourceFile, width: number): string[] {
   const spans: Array<[number, number]> = [];
   walk(file, (node) => {
     if (
-      ts.isStringLiteralLike(node) ||
+      ts.isStringLiteralLikeNode(node) ||
       ts.isTemplateExpression(node) ||
       ts.isRegularExpressionLiteral(node)
     ) {
@@ -480,7 +488,7 @@ const ESCAPING = new Set(['escapeLogText', 'stackForLog']);
 const LOG_TEXT = 'src/common/log-text.ts';
 
 /** The parameters of the functions entered so far, with the error texts each one holds, and those it gives when it is written as text. */
-type Scope = ReadonlyMap<ts.Symbol, { held: string[]; written: string[] }>;
+type Scope = ReadonlyMap<CodeSymbol, { held: string[]; written: string[] }>;
 
 /**
  * Logger calls that receive the text of an error without `escapeLogText` or `stackForLog`: its
@@ -491,18 +499,16 @@ type Scope = ReadonlyMap<ts.Symbol, { held: string[]; written: string[] }>;
  */
 export function unescapedErrorsInLogs(source: Source): string[] {
   const { checker } = source;
-  const symbolOf = (node: ts.Node): ts.Symbol | undefined => {
+  const symbolOf = (node: ts.Node): CodeSymbol | undefined => {
     const symbol = checker.getSymbolAtLocation(node);
-    return symbol && symbol.flags & ts.SymbolFlags.Alias
-      ? checker.getAliasedSymbol(symbol)
-      : symbol;
+    return symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   };
 
-  const calls = new Map<ts.Symbol, ts.CallExpression[]>();
+  const calls = new Map<CodeSymbol, ts.CallExpression[]>();
   /** The calls that a value is an argument of, by name, and at which position. */
-  const passed = new Map<ts.Symbol, [call: ts.CallExpression, index: number][]>();
-  const assignments = new Map<ts.Symbol, ts.Expression[]>();
-  const add = <T>(map: Map<ts.Symbol, T[]>, symbol: ts.Symbol | undefined, ...items: T[]) =>
+  const passed = new Map<CodeSymbol, [call: ts.CallExpression, index: number][]>();
+  const assignments = new Map<CodeSymbol, ts.Expression[]>();
+  const add = <T>(map: Map<CodeSymbol, T[]>, symbol: CodeSymbol | undefined, ...items: T[]) =>
     symbol && map.set(symbol, [...(map.get(symbol) ?? []), ...items]);
   for (const file of source.files) {
     walk(file, (node) => {
@@ -530,10 +536,10 @@ export function unescapedErrorsInLogs(source: Source): string[] {
   const mayBeError = (node: ts.Node): boolean =>
     [node, unwrap(node as ts.Expression)].some((expression) => {
       const type = checker.getTypeAtLocation(expression);
-      return [type, checker.getIndexTypeOfType(type, ts.IndexKind.Number) ?? type].some(
+      return [type, checker.getIndexTypeOfType(type, IndexKind.Number) ?? type].some(
         (one) =>
-          hasFlag(one, ts.TypeFlags.Any | ts.TypeFlags.Unknown) ||
-          (one.isUnion() ? one.types : [one]).some((part) =>
+          hasFlag(one, TypeFlags.Any | TypeFlags.Unknown) ||
+          partsOf(one).some((part) =>
             ['name', 'message', 'stack'].every((property) =>
               checker.getPropertyOfType(part, property),
             ),
@@ -545,22 +551,24 @@ export function unescapedErrorsInLogs(source: Source): string[] {
   const functionOf = (node: ts.Node): ts.FunctionLikeDeclaration | undefined => {
     for (const declaration of ts.isFunctionLike(node)
       ? [node]
-      : (symbolOf(node)?.declarations ?? [])) {
+      : (symbolOf(node)?.declarations ?? []).map((handle) => handle.resolve())) {
       const candidate =
-        ts.isVariableDeclaration(declaration) || ts.isPropertyDeclaration(declaration)
+        declaration &&
+        (ts.isVariableDeclaration(declaration) || ts.isPropertyDeclaration(declaration))
           ? declaration.initializer
           : declaration;
       if (
         candidate &&
-        ts.isFunctionLike(candidate) &&
-        'body' in candidate &&
+        ts.isFunctionLikeDeclaration(candidate) &&
         candidate.body &&
         pathOf(candidate.getSourceFile().fileName).startsWith('src/')
       )
-        return candidate as ts.FunctionLikeDeclaration;
+        return candidate;
     }
     return undefined;
   };
+  const functionName = (fn: ts.FunctionLikeDeclaration): ts.Node | undefined =>
+    ts.isArrowFunction(fn) || ts.isConstructorDeclaration(fn) ? undefined : fn.name;
   const resultsOf = (fn: ts.FunctionLikeDeclaration): ts.Expression[] => {
     if (!fn.body) return [];
     if (!ts.isBlock(fn.body)) return [fn.body];
@@ -568,19 +576,19 @@ export function unescapedErrorsInLogs(source: Source): string[] {
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionLike(node)) return;
       if (ts.isReturnStatement(node) && node.expression) results.push(node.expression);
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(fn.body);
     return results;
   };
   /** What fills a parameter whose function was not entered through a call: the arguments of every call of it. */
   const argumentsFor = (parameter: ts.ParameterDeclaration): ts.Expression[] => {
-    const fn = parameter.parent;
+    const fn = parameter.parent as ts.FunctionLikeDeclaration;
     const index = fn.parameters.indexOf(parameter);
     const name =
       ts.isVariableDeclaration(fn.parent) || ts.isPropertyDeclaration(fn.parent)
         ? fn.parent.name
-        : fn.name;
+        : functionName(fn);
     const callers = name ? (calls.get(symbolOf(name)!) ?? []) : [];
     // A callback given to a function of src/: the calls of the parameter that holds it there.
     if (ts.isCallExpression(fn.parent)) {
@@ -656,7 +664,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
             ts.isPropertyAssignment(property)
               ? property.initializer
               : ts.isShorthandPropertyAssignment(property)
-                ? property.name
+                ? (property.name as ts.Identifier)
                 : ts.isSpreadAssignment(property)
                   ? property.expression
                   : undefined,
@@ -672,14 +680,14 @@ export function unescapedErrorsInLogs(source: Source): string[] {
   };
   const hasText = (node: ts.Expression): boolean => {
     const type = checker.getTypeAtLocation(node);
-    return !(type.isUnion() ? type.types : [type]).every(
+    return !partsOf(type).every(
       (part) =>
         part.flags &
-        (ts.TypeFlags.NumberLike |
-          ts.TypeFlags.BooleanLike |
-          ts.TypeFlags.BigIntLike |
-          ts.TypeFlags.Undefined |
-          ts.TypeFlags.Null),
+        (TypeFlags.NumberLike |
+          TypeFlags.BooleanLike |
+          TypeFlags.BigIntLike |
+          TypeFlags.Undefined |
+          TypeFlags.Null),
     );
   };
   /** What a function of src/ returns for parameters with these values. With a second argument, escapeLogText keeps line breaks; that of stackForLog is the bound of its first line. */
@@ -689,7 +697,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
     values: ReadonlyArray<{ held: string[]; written: string[] }>,
     scope: Scope,
   ): string[] => {
-    const name = fn.name?.getText() ?? '';
+    const name = functionName(fn)?.getText() ?? '';
     if (
       (argumentCount === 1 || name === 'stackForLog') &&
       ESCAPING.has(name) &&
@@ -738,13 +746,14 @@ export function unescapedErrorsInLogs(source: Source): string[] {
     const symbol = ts.isShorthandPropertyAssignment(node.parent)
       ? checker.getShorthandAssignmentValueSymbol(node.parent)
       : symbolOf(node);
-    const declaration = symbol?.valueDeclaration;
+    const declaration = symbol?.valueDeclaration?.resolve();
     if (!symbol || !declaration) return [];
     const entered = scope.get(symbol);
     if (entered) return entered.held;
     if (ts.isBindingElement(declaration)) {
-      const name = (declaration.propertyName ?? declaration.name).getText();
-      const holder = declaration.parent.parent.initializer ?? declaration.parent;
+      const name = (declaration.propertyName ?? declaration.name)?.getText() ?? '';
+      const pattern = declaration.parent;
+      const holder = (ts.hasInitializer(pattern.parent) && pattern.parent.initializer) || pattern;
       return ['message', 'stack'].includes(name) && mayBeError(holder)
         ? [`${holder.getText()}.${name}`]
         : [];
@@ -757,7 +766,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
       ...(assignments.get(symbol) ?? []),
       ts.isVariableDeclaration(declaration) ? declaration.initializer : undefined,
       list,
-      ...(ts.isParameter(declaration) ? argumentsFor(declaration) : []),
+      ...(ts.isParameterDeclaration(declaration) ? argumentsFor(declaration) : []),
     ];
     return all(values, (value) => errorTexts(value, scope));
   };
@@ -772,7 +781,7 @@ export function unescapedErrorsInLogs(source: Source): string[] {
     const receiver = checker.getNonNullableType(
       checker.getTypeAtLocation(node.expression.expression),
     );
-    if (!LOGGERS.has(receiver.symbol?.name ?? '')) return undefined;
+    if (!LOGGERS.has(receiver.getSymbol()?.name ?? '')) return undefined;
     const texts = all(node.arguments, (argument) => [...new Set(written(argument, new Map()))]);
     if (texts.length === 0) return undefined;
     const line = textOf(node.arguments[0]!);

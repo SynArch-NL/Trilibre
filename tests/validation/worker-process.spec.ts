@@ -138,7 +138,7 @@ describe('the validation process', () => {
       '--max-old-space-size=256',
       '--stack-size=3904',
       '--require',
-      '@swc-node/register',
+      resolve('scripts/register-typescript.cts'),
       resolve('src/validation/shacl/worker/main.ts'),
     ]);
   });

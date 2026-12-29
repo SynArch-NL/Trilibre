@@ -50,13 +50,13 @@ describe('DTO validation metadata', () => {
     expect(found).toEqual([HealthController, TriplesController]);
   });
 
-  it('resolves them the same under the runner of npm run dev (@swc-node/register)', () => {
+  it('resolves them the same under the runner of npm run dev (scripts/register-typescript.cts)', () => {
     // npm run dev runs the sources through this register hook, which the tests do not use; the
     // Docker stack runs the build since ADR 0010. The check of the build, run from the sources
     // under the hook, shows that it emits the metadata too; under tsx the same check fails.
     const result = spawnSync(
       process.execPath,
-      ['-r', '@swc-node/register', join('scripts', 'check-build-metadata.ts')],
+      ['-r', './scripts/register-typescript.cts', join('scripts', 'check-build-metadata.ts')],
       { cwd: process.cwd(), encoding: 'utf8', timeout: 60_000 },
     );
 
