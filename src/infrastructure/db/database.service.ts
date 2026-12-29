@@ -96,6 +96,13 @@ const POOL_WAIT_TIMEOUT = 'timeout exceeded when trying to connect';
 /** PostgreSQL's SQLSTATEs of a cancelled statement and of a lock wait that ran out of time. */
 const QUERY_CANCELED = '57014';
 const LOCK_NOT_AVAILABLE = '55P03';
+/**
+ * The start of the SQLSTATEs with which PostgreSQL ends a session, such as `57P01` (a shutdown, or
+ * `pg_terminate_backend`) and `57P05` (`idle_session_timeout`). When it ends only a parallel worker
+ * of the statement, the statement fails with `57P01` and the session goes on: the same answer then,
+ * and the pool drops the connection.
+ */
+const SESSION_ENDED_CLASS = '57P';
 
 /**
  * One pool and the TLS material its connections use. `pg` reads the certificate and key from the
@@ -195,7 +202,9 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
       } catch (error: unknown) {
         failure ??= error instanceof Error ? error : new Error(String(error));
         // As in a transaction: an ended connection is the database's unavailability, not HD's
-        // fault.
+        // fault. PostgreSQL ends a session by answering the statement with an error and closing the
+        // connection after, so pg has often not reported the end yet, and the SQLSTATE tells.
+        connectionLost ||= isSessionEnded(error);
         if (connectionLost && !(error instanceof HttpException && error.getStatus() < 500)) {
           throw new ServiceUnavailableException('Database connection lost');
         }
@@ -311,6 +320,12 @@ export class DatabaseService implements OnModuleDestroy, QueryExecutor {
       if (!connectionError) {
         // A ROLLBACK on a connection that is ending fails too; that failure is not worth a line.
         await this.rollbackQuietly(client, () => connectionError !== undefined);
+      }
+
+      // As in query(), the SQLSTATE tells as well: when only a parallel worker of a statement was
+      // ended, no end of the connection follows.
+      if (!connectionError && isSessionEnded(error)) {
+        connectionError = error instanceof Error ? error : new Error(String(error));
       }
 
       // A caller's error (4xx) stays what it is; anything else on a lost connection is the
@@ -766,6 +781,11 @@ function endConnection(client: PoolClient): void {
   } else {
     void client.end().catch(() => undefined);
   }
+}
+
+/** Whether a statement failed because PostgreSQL ended its session, or a parallel worker of it. */
+function isSessionEnded(error: unknown): boolean {
+  return extractSqlState(error)?.startsWith(SESSION_ENDED_CLASS) ?? false;
 }
 
 function describeSqlState(error: unknown): string {
