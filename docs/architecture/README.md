@@ -19,6 +19,7 @@ The one entry point for the decisions of this repository. A new decision that to
 | [ADR 0011](adr-0011-fail-closed-without-node-env.md) | HD runs as production unless `NODE_ENV` is `development` or `test`, and loads `.env` only in `npm run dev` and `npm run seed` | accepted (2026-11-24; completed 2026-12-18; built 2026-12-19) |
 | [ADR 0012](adr-0012-validation-in-a-child-process.md) | The validation runs in a child process of HD, so that running out of its heap ends that process and not HD | accepted (2026-12-19; decision 1 amended 2026-12-20 and 2026-12-29) |
 | [ADR 0013](adr-0013-validate-each-visit-of-a-shape.md) | The worker validates a shape wherever a validation reaches it, instead of letting shacl-engine replay its results, unless the validation has found that the shape conforms there, and bounds the visits of shapes in a validation by `SHACL_MAX_SHAPE_VISITS` | accepted (2026-12-23; amended the same day for a bound on the results of a validation, `SHACL_MAX_HELD_RESULTS`, #302, and to leave out a visit of a shape at a node where it is known to conform, #312) |
+| [ADR 0014](adr-0014-semantic-versions.md) | HD has semantic versions from 1.0.0, which is `main` as it was on 2027-01-02, and changes that break its contract are bundled in a major version | accepted (2027-01-02) |
 
 ## Other decisions and decision sections
 

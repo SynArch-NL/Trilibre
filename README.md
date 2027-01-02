@@ -16,6 +16,7 @@ Each topic has one home:
 | [docs/architecture/incremental-validation.md](./docs/architecture/incremental-validation.md) | How incremental validation finds what a write can affect, and when it validates in full. |
 | [docs/development/](./docs/development/) | For whoever changes HD: the rules with what checks each of them (`rules-and-checks.md`), how the code works today (`code-structure.md`), and the tests with their database (`testing.md`). |
 | [docs/operations/](./docs/operations/) | The certificate authority and the certificates (`pki.md`), erasing a stored value, and the terms that an older HD stored outside the IRI rules. |
+| [CHANGELOG.md](./CHANGELOG.md) | The versions of HD, with the migration instruction of each version that breaks the contract. [ADR 0014](./docs/architecture/adr-0014-semantic-versions.md) says what the numbers mean. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Issues, commit notes and the code style. |
 | [AGENTS.md](./AGENTS.md) | The rules for a change in short, but for some that a test or CI fails on, and the working agreements. |
 

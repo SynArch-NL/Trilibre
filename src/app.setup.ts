@@ -57,7 +57,7 @@ export function configureHttpApp(
               "Every operation except /health and this document requires a client credential (a bearer secret or a TLS client certificate) with the scope the operation names; HD serves HTTPS with the certificate of its environment's CA.",
             ].join(' '),
           )
-          .setVersion('0.1.0')
+          .setVersion('1.0.0')
           .addBearerAuth({
             type: 'http',
             scheme: 'bearer',
