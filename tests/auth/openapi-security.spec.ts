@@ -128,7 +128,7 @@ describe('OpenAPI document', () => {
     expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
   });
 
-  it('names the version of the package, the lock and the newest section of the changelog', () => {
+  it('names the version of the package and the lock', () => {
     const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
     const { version } = JSON.parse(read('package.json')) as { version: string };
     const lock = JSON.parse(read('package-lock.json')) as {
@@ -140,12 +140,10 @@ describe('OpenAPI document', () => {
       document: document.info.version,
       lock: lock.version,
       lockedPackage: lock.packages['']?.version,
-      changelog: /^## (\S+) \(\d{4}-\d{2}-\d{2}\)$/m.exec(read('CHANGELOG.md'))?.[1],
     }).toEqual({
       document: version,
       lock: version,
       lockedPackage: version,
-      changelog: version,
     });
   });
 

@@ -48,7 +48,7 @@ The API:
 - A whole `@Body()` or `@Query()` parameter is a DTO class. In a request DTO each nested field is required or optional, each array has a maximum length, and each id, also one in a path, has its check. A new input form, DTO field or route with a body is counted in the limits of the request body.
 - Request mappers keep their own checks beside the `ValidationPipe`.
 - Every operation of the OpenAPI document has a schema for its success response, and lists the error statuses HD answers with its error payload (not 408, 431 or a 500).
-- A change that breaks the contract waits for the next major version: its issue goes in the milestone of that version, and its pull request does not merge before the owner starts that version. Only the pull request that makes a version changes the version number. [ADR 0014](docs/architecture/adr-0014-semantic-versions.md) says what breaks the contract and how a version is made.
+- A change that breaks the contract waits for the next major version: its issue goes in the milestone of that version, and its pull request does not merge before the owner starts that version. A security weakness goes to the owner first instead ("Review before a pull request is ready"). Only the pull request that makes a version changes the version number. [ADR 0014](docs/architecture/adr-0014-semantic-versions.md) says what breaks the contract and how a version is made.
 - A deprecated setting or header is removed in a pull request of its own, once the consumers have confirmed (authentication plan, ["Coordination with consumers"](docs/architecture/authentication-implementation-plan.md#coordination-with-consumers), rule 4).
 
 The code and its settings:

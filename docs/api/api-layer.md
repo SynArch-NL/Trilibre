@@ -917,7 +917,7 @@ Every operation declares a schema for its success response and the error statuse
 
 The document declares the `bearer` security scheme (`http`, `bearer`) and requires it on every operation except `/health`; each protected operation lists its scopes in `x-required-scopes` and names them in its description, documents the optional `x-on-behalf-of` header and the `401` and `403` answers. No operation lists the `x-triple-mutation-token` header, which was removed on 2026-10-22. Client certificates are described in the `bearer` scheme's description and the document's description, not as a security scheme of their own: the document is OpenAPI 3.0, which has no `mutualTLS` scheme type (OpenAPI 3.1 has), and a certificate is a property of the connection, not of an operation.
 
-`info.version` of the document is the version of HD, `A.B.C` with the meaning of Semantic Versioning ([ADR 0014](../architecture/adr-0014-semantic-versions.md)): a higher `A` breaks the contract, a higher `B` adds to it, and a higher `C` leaves it as it is. Between two versions it names the last one. The [CHANGELOG](../../CHANGELOG.md) has the versions, with the migration instruction of one that breaks the contract.
+`info.version` of the document is the version of HD, `A.B.C` with the meaning of Semantic Versioning ([ADR 0014](../architecture/adr-0014-semantic-versions.md)): a higher `A` breaks the contract, a higher `B` adds to it, and a higher `C` leaves it as it is. Between two versions it names the last one. A higher `B` may add fields to a response, so a client ignores the fields that it does not know. The [CHANGELOG](../../CHANGELOG.md) has the versions, with the migration instruction of one that breaks the contract.
 
 Other projects can use this OpenAPI description for:
 

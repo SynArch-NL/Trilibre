@@ -37,10 +37,10 @@ The consumers build HD from `main`. A change that breaks the contract therefore 
    | Change | Number |
    | --- | --- |
    | a route, a field, a setting or an accepted form of input is removed or renamed | `A` |
-   | a request is refused that was accepted before, or a default limit becomes lower | `A` |
-   | a request gives another status, `code` or meaning than the contract describes | `A` |
-   | a route, an optional field of a request, a field of a response or a setting with a default is added; a consumer ignores the fields of a response that it does not know | `B` |
-   | HD does again what its contract already says | `C` |
+   | a request that the contract allows is refused, for example because a limit is added or a default limit becomes lower | `A` |
+   | an answer gets another status, `code` or meaning than the contract gave it | `A` |
+   | a route, an optional field of a request, a field of a response or a setting with a default is added | `B` |
+   | HD does again what its contract already says, also when it then refuses a request or gives another result than before | `C` |
 
 4. **Changes that break the contract are bundled.**
 
@@ -49,9 +49,11 @@ The consumers build HD from `main`. A change that breaks the contract therefore 
    - **Announced beforehand.** Before the first of them merges, a comment on the issue of the known consumers ([#241](https://github.com/SynArch-NL/Trilibre/issues/241)) lists the changes, with the migration instruction. Each consumer confirms there, as the rules of the authentication plan ask.
    - **With a migration instruction.** The section of the version in the [CHANGELOG](../../CHANGELOG.md) says for each change what a consumer has to do.
 
-   A change that cannot wait for the next bundle, such as a fix of a security weakness, becomes a major version of its own when the owner decides so.
+   A change that cannot wait for the next bundle becomes a major version of its own when the owner decides so.
 
-5. **A version is made by a pull request of its own,** when the owner asks for one. It sets the number and adds the section to the CHANGELOG, from the commit notes since the last version. After the merge its merge commit gets the tag. Other pull requests do not change the number, so that two of them do not conflict on it: between two versions, `main` holds changes that are not in a version yet, and `info.version` names the last one.
+   **A security weakness goes to the owner privately first,** as `AGENTS.md` says under "Review before a pull request is ready", and that goes before this decision. Its fix gets no milestone, issue or announcement until the owner allows one, and the owner also decides when it merges and which version it becomes. Whether an older major version gets such a fix too is not decided here.
+
+5. **A version is made by a pull request of its own,** when the owner asks for one. It sets the number and adds the section to the CHANGELOG, from the commit notes since the last version. Nothing else merges between its last update from `main` and its own merge, because GitHub does not require a branch to be up to date: before the tag is set, the commits since the last version are compared with the section. Then the merge commit gets the tag. Other pull requests do not change the number, so that two of them do not conflict on it: between two versions, `main` holds changes that are not in a version yet, and `info.version` names the last one.
 
 ## Consequences
 
