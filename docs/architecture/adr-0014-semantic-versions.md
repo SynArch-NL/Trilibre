@@ -38,8 +38,8 @@ The consumers build HD from `main`. A change that breaks the contract therefore 
    | --- | --- |
    | a route, a field, a setting or an accepted form of input is removed or renamed | `A` |
    | a request that the contract allows is refused, for example because a limit is added or a default limit becomes lower | `A` |
-   | an answer gets another status, `code` or meaning than the contract gave it | `A` |
-   | a route, an optional field of a request, a field of a response or a setting with a default is added | `B` |
+   | a request that the contract allows, or one that stays refused, gets another status, `code` or meaning than the contract gives it | `A` |
+   | a route, an optional field of a request, a field of a response or a setting with a default is added; a request that was refused is accepted, for example by a higher limit | `B` |
    | HD does again what its contract already says, also when it then refuses a request or gives another result than before | `C` |
 
 4. **Changes that break the contract are bundled.**
@@ -51,9 +51,9 @@ The consumers build HD from `main`. A change that breaks the contract therefore 
 
    A change that cannot wait for the next bundle becomes a major version of its own when the owner decides so.
 
-   **A security weakness goes to the owner privately first,** as `AGENTS.md` says under "Review before a pull request is ready", and that goes before this decision. Its fix gets no milestone, issue or announcement until the owner allows one, and the owner also decides when it merges and which version it becomes. Whether an older major version gets such a fix too is not decided here.
+   **A security weakness goes to the owner privately first,** as `AGENTS.md` says under "Review before a pull request is ready", and that goes before this decision. Its fix gets no milestone, issue or announcement until the owner allows one, and the owner also decides when it merges. The table still decides its number. Whether an older major version gets such a fix too is not decided here.
 
-5. **A version is made by a pull request of its own,** when the owner asks for one. It sets the number and adds the section to the CHANGELOG, from the commit notes since the last version. Nothing else merges between its last update from `main` and its own merge, because GitHub does not require a branch to be up to date: before the tag is set, the commits since the last version are compared with the section. Then the merge commit gets the tag. Other pull requests do not change the number, so that two of them do not conflict on it: between two versions, `main` holds changes that are not in a version yet, and `info.version` names the last one.
+5. **A version is made by a pull request of its own,** when the owner asks for one. It sets the number and adds the section to the CHANGELOG, from the commit notes since the last version. Nothing else merges between its last update from `main` and its own merge, because GitHub does not require a branch to be up to date: before the tag is set, the commits since the last version are compared with the section. Then the merge commit gets the tag. If the section lacks a commit, a pull request completes it, with the number that the commit asks for, and the merge commit of that one gets the tag. Other pull requests do not change the number, so that two of them do not conflict on it: between two versions, `main` holds changes that are not in a version yet, and `info.version` names the last one.
 
 ## Consequences
 

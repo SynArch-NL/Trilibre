@@ -196,7 +196,7 @@ npm run format
 npm run check:lint
 ```
 
-Check the documents: links, anchors, named paths and scripts, the lists of tables, settings and services, and the size of `AGENTS.md`. `npm test` checks them too:
+Check the documents: links, anchors, named paths and scripts, the lists of tables, settings and services, the size of `AGENTS.md`, and the newest version in `CHANGELOG.md`. `npm test` checks them too:
 
 ```bash
 npm run check:documents
