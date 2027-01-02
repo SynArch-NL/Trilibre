@@ -1,6 +1,6 @@
 {
   "name": "trilibre",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "An open, generic triple store and API on PostgreSQL, with SHACL Core validation.",

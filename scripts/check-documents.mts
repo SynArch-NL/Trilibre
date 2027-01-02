@@ -2,10 +2,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
 // What the documents say about the files of this repository: links and anchors resolve, the paths and npm
-// scripts they name exist, their lists of tables, settings and services are right (#154), and AGENTS.md
-// is not too long (#332). The test suite checks this (tests/documents.spec.ts). CI also runs this file
-// with Node alone for a pull request that changes only documentation, which skips the tests; so it
-// imports nothing but Node's own modules and has only types that Node can strip.
+// scripts they name exist, their lists of tables, settings and services are right (#154), AGENTS.md is
+// not too long (#332), and the newest section of the changelog is that of the version in package.json
+// (#353). The test suite checks this (tests/documents.spec.ts). CI also runs this file with Node alone
+// for a pull request that changes only documentation, which skips the tests; so it imports nothing but
+// Node's own modules and has only types that Node can strip.
 
 /** Reads a file by its path from the root of the repository; undefined when there is none. */
 type Read = (path: string) => string | undefined;
@@ -399,6 +400,16 @@ function wrongLists(read: Read): string[] {
 const readFile: Read = (path) =>
   existsSync(path) ? readFileSync(path, 'utf8').replaceAll('\r\n', '\n') : undefined;
 
+/** The newest section of the changelog is that of the version in package.json (ADR 0014). */
+function wrongVersion(read: Read): string[] {
+  const { version } = JSON.parse(read('package.json')!) as { version: string };
+  const newest = /^## .*$/m.exec(read('CHANGELOG.md') ?? '')?.[0] ?? 'no section';
+  const date = / \(\d{4}-\d{2}-\d{2}\)$/;
+  return date.test(newest) && newest.replace(date, '') === `## ${version}`
+    ? []
+    : [`CHANGELOG.md: the newest section is not "## ${version} (<date>)" but "${newest}"`];
+}
+
 /** One line per problem. `changed` gives files another text, for the tests of this check. */
 export function documentProblems(changed: Record<string, string> = {}): string[] {
   const read: Read = (path) => changed[path]?.replaceAll('\r\n', '\n') ?? readFile(path);
@@ -431,7 +442,7 @@ export function documentProblems(changed: Record<string, string> = {}): string[]
           .map((name) => `script ${name}`),
       ].map((problem) => `${file}: ${problem}`);
     });
-  const found = new Set([...problems, ...wrongLists(read)]);
+  const found = new Set([...problems, ...wrongLists(read), ...wrongVersion(read)]);
   return [
     ...[...found].filter((problem) => !(problem in ACCEPTED)),
     ...Object.keys(ACCEPTED)

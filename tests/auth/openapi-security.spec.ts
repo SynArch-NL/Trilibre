@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BadRequestException, type ArgumentsHost } from '@nestjs/common';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
@@ -84,6 +86,7 @@ const ERROR_STATUSES: Record<string, string[]> = {
 describe('OpenAPI document', () => {
   let app: NestFastifyApplication;
   let document: {
+    info: { version: string };
     components: {
       securitySchemes: Record<string, unknown>;
       schemas: Record<string, { properties?: Record<string, Schema>; required?: string[] }>;
@@ -123,6 +126,25 @@ describe('OpenAPI document', () => {
   it('is public, like the UI and /health', async () => {
     expect((await app.inject({ method: 'GET', url: '/docs' })).statusCode).toBeLessThan(400);
     expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
+  });
+
+  it('names the version of the package and the lock', () => {
+    const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+    const { version } = JSON.parse(read('package.json')) as { version: string };
+    const lock = JSON.parse(read('package-lock.json')) as {
+      version: string;
+      packages: Record<string, { version?: string }>;
+    };
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect({
+      document: document.info.version,
+      lock: lock.version,
+      lockedPackage: lock.packages['']?.version,
+    }).toEqual({
+      document: version,
+      lock: version,
+      lockedPackage: version,
+    });
   });
 
   it('serves no YAML document: /docs-yaml is not a route', async () => {

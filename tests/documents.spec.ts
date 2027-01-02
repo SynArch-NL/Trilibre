@@ -183,6 +183,21 @@ describe('The documents', () => {
     SETTINGS = 'src/config/env.schema.ts',
     COMPOSE = 'docker-compose.yml';
 
+  it('the newest section of the changelog is that of the version in package.json', () => {
+    const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    const first = `## ${version} (`;
+    const problem = (newest: string) =>
+      `CHANGELOG.md: the newest section is not "## ${version} (<date>)" but "${newest}"`;
+    for (const newest of ['## 99.0.0 (2099-01-01)', '## 99.0.0', `## ${version}`, '## Unreleased'])
+      expect(problemsWith(edited('CHANGELOG.md', first, `${newest}\n\n${first}`))).toEqual([
+        problem(newest),
+      ]);
+    expect(problemsWith({ 'CHANGELOG.md': '# Changelog\n' })).toEqual([problem('no section')]);
+    expect(
+      problemsWith(edited('package.json', `"version": "${version}"`, '"version": "99.0.0"')),
+    ).toHaveLength(1);
+  });
+
   it('a new table, setting or service is missing from each list', () => {
     expect(
       problemsWith({
